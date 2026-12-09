@@ -10,7 +10,7 @@ from .arbiter import arbitrate
 from .checks import audit_consistency, detect_fraud_signals
 from .contract import select_contract_evidence
 from .groq_rag import generate_contract_analysis
-from .models import ClaimInput, ClaimResult, Evidence, EvidenceStore, Fraud, Policy
+from .models import ClaimInput, ClaimResult, Evidence, EvidenceStore, Fraud, PhotoAssessment, Policy
 from .vision import photo_evidence
 
 
@@ -86,7 +86,8 @@ def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool
     errors: list[str] = []
     document_number = 0
     image_number = 0
-    for name in claim.attachments:
+    photos: list[PhotoAssessment] = []
+    for attachment_index, name in enumerate(claim.attachments):
         try:
             path = resolve_attachment(name)
         except ValueError as exc:
@@ -101,7 +102,9 @@ def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool
             errors.extend(doc_errors)
         elif path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
             image_number += 1
-            extracted, image_errors = photo_evidence(path, image_number)
+            extracted, status, image_errors = photo_evidence(path, image_number)
+            photos.append(PhotoAssessment(attachment_index=attachment_index, status=status,
+                                          evidence_ids=[item.evidence_id for item in extracted]))
             evidences.extend(extracted)
             errors.extend(image_errors)
         # SVG illustrations contain textual labels and are never used as visual predictions.
@@ -120,7 +123,7 @@ def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool
     )
     decision = arbitrate(store)
     analysis = generate_contract_analysis(store, decision) if explain_contract else None
-    return ClaimResult(decision=decision, evidence_store=store, contract_analysis=analysis)
+    return ClaimResult(decision=decision, evidence_store=store, contract_analysis=analysis, photo_assessments=photos)
 
 
 def synthetic_cases() -> list[tuple[dict, dict]]:

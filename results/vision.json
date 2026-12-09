@@ -1,0 +1,32 @@
+{
+  "dataset": "hendrichscullen/vehide-dataset-automatic-vehicle-damage-detection",
+  "split": "test",
+  "exported_history_last_epoch": 30,
+  "class_names": ["damage"],
+  "ultralytics_version": "8.4.231",
+  "weights_sha256": "98511cab84b4f299be866808a7bd2cd66c1be8d1d5245a50262332cc707ed292",
+  "test_metrics": {
+    "map50": 0.2766820142427681,
+    "map50_95": 0.14078917704878394,
+    "precision": 0.42365095945564485,
+    "recall": 0.2963464140730717
+  },
+  "examples": {
+    "confidence_threshold": 0.25,
+    "source": "Original synthetic photos generated for the demo, manually inspected",
+    "photos": [
+      {
+        "file": "data/vision-demo/portiere-enfoncee.jpg",
+        "visible_damage": "Dent and scratches on rear door",
+        "status": "detected",
+        "confidence": 0.7240035533905029,
+        "bbox_xyxy": [153.02, 72.77, 766.20, 599.65]
+      },
+      {
+        "file": "data/vision-demo/rayure-legere.jpg",
+        "visible_damage": "Thin scratch on front door",
+        "status": "no_detection"
+      }
+    ]
+  }
+}

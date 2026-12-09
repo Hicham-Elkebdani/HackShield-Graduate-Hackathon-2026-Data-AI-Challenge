@@ -97,8 +97,18 @@ class ContractAnalysis(BaseModel):
     citations: list[ContractCitation] = Field(default_factory=list)
 
 
+PhotoStatus = Literal["detected", "no_detection", "model_unavailable", "error"]
+
+
+class PhotoAssessment(BaseModel):
+    attachment_index: int = Field(ge=0)
+    status: PhotoStatus
+    evidence_ids: list[str]
+
+
 class ClaimResult(BaseModel):
     decision: Decision
     evidence_store: EvidenceStore
     contract_analysis: ContractAnalysis | None = None
+    photo_assessments: list[PhotoAssessment] = Field(default_factory=list)
 

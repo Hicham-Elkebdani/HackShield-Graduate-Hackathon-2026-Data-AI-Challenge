@@ -4,7 +4,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from .models import Evidence
+from .models import Evidence, PhotoStatus
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,17 +17,23 @@ def _model(path: str):
     return YOLO(path)
 
 
-def photo_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str]]:
+def photo_evidence(path: Path, number: int) -> tuple[list[Evidence], PhotoStatus, list[str]]:
     model_path = Path(os.environ.get("VEHICLE_DAMAGE_MODEL", str(ROOT / "models" / "vehicle_damage" / "best.pt")))
     if not model_path.is_file():
-        return [], []
+        return [], "model_unavailable", []
     try:
-        result = _model(str(model_path)).predict(source=str(path), conf=0.25, verbose=False)[0]
+        from PIL import Image, ImageOps
+
+        with Image.open(path) as photo:
+            image = ImageOps.exif_transpose(photo).convert("RGB")
+        result = _model(str(model_path)).predict(source=image, conf=0.25, verbose=False)[0]
+        width, height = image.size
         found = []
         for index, (box, score) in enumerate(zip(result.boxes.xyxy.tolist(), result.boxes.conf.tolist()), start=1):
             found.append(Evidence(evidence_id=f"ev-image-damage-{number}-{index}", source_type="image",
                                   source_ref=path.name, claim="Zone de dommage détectée sur la photo.",
-                                  confidence=float(score), attributes={"label": "damage", "bbox_xyxy": box}))
-        return found, []
+                                  confidence=float(score), attributes={"label": "damage", "bbox_xyxy": box,
+                                                                       "image_width": width, "image_height": height}))
+        return found, "detected" if found else "no_detection", []
     except Exception as exc:
-        return [], [f"extraction_failed: image model failed for {path.name}: {type(exc).__name__}"]
+        return [], "error", [f"extraction_failed: image model failed for {path.name}: {type(exc).__name__}"]

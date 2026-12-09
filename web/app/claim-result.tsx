@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { ClaimPhotos } from "./claim-photos";
 
-type Evidence = {
+export type Evidence = {
   evidence_id: string;
   source_type: "form" | "image" | "pdf" | "audio" | "contract";
   source_ref: string;
@@ -15,6 +16,12 @@ type Signal = { code: string; reason: string; weight: number; evidence_ids: stri
 type DecisionType = "covered" | "not_covered" | "undetermined";
 type Route = "automatic" | "human_review" | "fraud_review";
 type Consistency = "consistent" | "ambiguous" | "inconsistent";
+
+export type PhotoAssessment = {
+  attachment_index: number;
+  status: "detected" | "no_detection" | "model_unavailable" | "error";
+  evidence_ids: string[];
+};
 
 export type ClaimResult = {
   decision: {
@@ -29,6 +36,7 @@ export type ClaimResult = {
     errors: string[];
   };
   evidence_store: { evidences: Evidence[]; consistency: { status: Consistency; issues: string[] } };
+  photo_assessments?: PhotoAssessment[];
   contract_analysis?: {
     status: "not_configured" | "generated" | "unavailable" | "invalid_response";
     summary: string | null;
@@ -128,7 +136,7 @@ function Comparison({ label, items }: { label: string; items: Evidence[] }) {
   );
 }
 
-export function ClaimResultView({ result }: { result: ClaimResult }) {
+export function ClaimResultView({ result, attachments }: { result: ClaimResult; attachments: File[] }) {
   const { decision, evidence_store: store, contract_analysis: analysis } = result;
   const byId = new Map(store.evidences.map((item) => [item.evidence_id, item]));
   const references = new Map(byId);
@@ -197,6 +205,8 @@ export function ClaimResultView({ result }: { result: ClaimResult }) {
         </ul>}
         {issues.length > 0 && <ul className="issue-list">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
       </article>}
+
+      <ClaimPhotos attachments={attachments} assessments={result.photo_assessments ?? []} evidence={byId} />
 
       <section className="panel result-panel" aria-labelledby="proofs-title">
         <h3 id="proofs-title">Preuves et clauses</h3>

@@ -12,6 +12,7 @@ export default function Home() {
   const [loadingCases, setLoadingCases] = useState(true);
   const [loadingCase, setLoadingCase] = useState<string | null>(null);
   const [result, setResult] = useState<ClaimResult | null>(null);
+  const [attachments, setAttachments] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [uploadError, setUploadError] = useState("");
@@ -44,6 +45,7 @@ export default function Home() {
 
   async function loadCase(claimId: string) {
     setBusy(true); setLoadingCase(claimId); setError(""); setResult(null);
+    setAttachments([]);
     try {
       const response = await fetch(`${API}/api/cases/${encodeURIComponent(claimId)}`);
       if (!response.ok) throw new Error(await response.text());
@@ -55,6 +57,7 @@ export default function Home() {
 
   async function submit(data: FormData) {
     setBusy(true); setError(""); setUploadError(""); setResult(null);
+    setAttachments([]);
     try {
       const response = await fetch(`${API}/api/claims/upload`, { method: "POST", body: data });
       if (!response.ok) {
@@ -65,7 +68,9 @@ export default function Home() {
             : "Le serveur n’a pas pu traiter le dossier. Réessayez.");
         return;
       }
-      setResult(await response.json());
+      const analyzed: ClaimResult = await response.json();
+      setAttachments(data.getAll("files").filter((file): file is File => file instanceof File));
+      setResult(analyzed);
     } catch {
       setUploadError("Impossible de joindre l’API. Vérifiez que VeriClaim est lancé.");
     } finally { setBusy(false); }
@@ -106,7 +111,7 @@ export default function Home() {
       </div>
       {busy && <p role="status" className="panel">Analyse du dossier en cours…</p>}
       {!busy && !result && <p className="panel">Analysez un dossier pour afficher son résultat.</p>}
-      {result && <ClaimResultView key={result.decision.claim_id} result={result} />}
+      {result && <ClaimResultView key={result.decision.claim_id} result={result} attachments={attachments} />}
     </section>
     <footer className="workspace-footer">VeriClaim · Prototype HackShield E2</footer>
   </main></>;

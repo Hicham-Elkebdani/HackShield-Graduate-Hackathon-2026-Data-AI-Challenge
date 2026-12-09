@@ -58,6 +58,8 @@ Le résultat apparaît sous `contract_analysis`. Une erreur ou une réponse inva
 
 Le notebook `colab/train_vehide_colab.ipynb` entraîne sur VehiDE un détecteur d'une classe `damage` et télécharge `best.pt` et `model_info.json`. Voir `colab/README.md` pour l'installation sous `models/vehicle_damage/`. Sans poids, le système continue de traiter les formulaires et documents. Les SVG synthétiques contiennent des libellés de dommage et ne servent jamais de test visuel.
 
+Pour illustrer la vision, déposez les deux [photos synthétiques](data/vision-demo/) dans « Pièces jointes ». Le résultat affiche les boîtes et leur score sur la photo d'origine. Avec les poids locaux mesurés, la portière enfoncée produit une boîte à 72 % et la rayure fine est manquée. Les [résultats du test VehiDE et des deux exemples](results/vision.json) sont présentés séparément. Une photo sans boîte n'écarte pas un dommage.
+
 ### Supabase et rapport PDF
 
 La migration optionnelle est dans `supabase/migrations/202612090001_initial_schema.sql`. Pour un nouveau projet Supabase, utiliser `./scripts/apply-supabase.ps1 -ProjectRef VOTRE_PROJECT_REF`, qui lance `supabase login`, `supabase link`, une prévisualisation puis `supabase db push --remote`. Le prototype local n'a pas besoin de cette base ; la migration prépare les tables et n'active aucun accès public. Ne mettre aucune clé de service dans l'interface ou le dépôt.

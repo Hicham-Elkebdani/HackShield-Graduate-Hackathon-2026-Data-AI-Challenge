@@ -8,6 +8,7 @@ from fastapi import HTTPException, UploadFile
 from reportlab.pdfgen.canvas import Canvas
 
 from vericlaim.api import AnalyzeRequest, analyze, case_result, cases, declaration_preview, health, upload
+from vericlaim.models import Evidence
 from vericlaim.pipeline import synthetic_cases
 
 
@@ -111,3 +112,31 @@ def test_invalid_upload_is_rejected():
     with pytest.raises(HTTPException) as exc:
         asyncio.run(upload(claim_json=json.dumps(claim), policy_json=json.dumps(policy), files=[file]))
     assert exc.value.status_code == 422
+
+
+def test_upload_associates_each_photo_with_its_own_evidence(monkeypatch):
+    def detect(path, number):
+        if number == 2:
+            return [], "no_detection", []
+        return [Evidence(
+            evidence_id="ev-image-damage-1-1", source_type="image", source_ref=path.name,
+            claim="Visible dent", confidence=0.8, attributes={"bbox_xyxy": [10, 20, 100, 120],
+                                                             "image_width": 640, "image_height": 480},
+        )], "detected", []
+
+    monkeypatch.setattr("vericlaim.pipeline.photo_evidence", detect)
+    claim, policy = synthetic_cases()[0]
+    files = [
+        uploaded("car.jpg", b"photo"),
+        uploaded("estimate.txt", b"Montant total TTC: 1850 EUR"),
+        uploaded("car.jpg", b"another photo"),
+    ]
+    try:
+        result = asyncio.run(upload(claim_json=json.dumps(claim), policy_json=json.dumps(policy), files=files))
+    finally:
+        for file in files:
+            file.file.close()
+    assert [(photo.attachment_index, photo.status, photo.evidence_ids) for photo in result.photo_assessments] == [
+        (0, "detected", ["ev-image-damage-1-1"]), (2, "no_detection", []),
+    ]
+    assert result.decision.decision == "covered"
