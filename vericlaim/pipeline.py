@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import re
+from datetime import date as calendar_date
 from pathlib import Path
 
-from pydantic import ValidationError
-
-from .models import ClaimInput, ClaimResult, Consistency, Decision, Evidence, EvidenceStore, Fraud, FraudSignal, Policy
+from .checks import audit_consistency, detect_fraud_signals
+from .models import ClaimInput, ClaimResult, Decision, Evidence, EvidenceStore, Fraud, FraudSignal, Policy
 from .vision import photo_evidence
 
 
@@ -59,7 +59,12 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
         except ValueError:
             errors.append(f"extraction_failed: invalid amount in {source}")
     if match := DATE.search(text):
-        result.append(evidence(f"ev-doc-date-{number}", "pdf", f"{source}#date", f"Devis daté du {match.group(1)}.", estimate_date=match.group(1)))
+        try:
+            estimate_date = calendar_date.fromisoformat(match.group(1)).isoformat()
+        except ValueError:
+            errors.append(f"extraction_failed: invalid date in {source}")
+        else:
+            result.append(evidence(f"ev-doc-date-{number}", "pdf", f"{source}#date", f"Devis daté du {estimate_date}.", estimate_date=estimate_date))
     if match := ZONE.search(text):
         result.append(evidence(f"ev-doc-zone-{number}", "pdf", f"{source}#zone", f"Réparations : {match.group(1).strip()}.", zone=match.group(1).strip()))
     if not result:
@@ -84,14 +89,17 @@ def arbitrate(store: EvidenceStore, contract_clauses: dict[str, str]) -> Decisio
     claim_id = store.claim_id
     date = values.get("ev-form-date", {}).get("incident_date")
     incident_type = values.get("ev-form-type", {}).get("incident_type")
-    declared = values.get("ev-form-amount", {}).get("amount_eur")
     coverage = values.get("ev-policy-coverage", {}).get("coverage", [])
     start = values.get("ev-policy-dates", {}).get("effective_from")
     end = values.get("ev-policy-dates", {}).get("effective_to")
     deductible = values.get("ev-policy-deductible", {}).get("deductible_eur", 0)
     estimate_ev = next((ev for ev in store.evidences if "amount_eur" in ev.attributes and ev.evidence_id.startswith("ev-doc-")), None)
     common = ["ev-form-date", "ev-form-type", "ev-policy-coverage", "ev-policy-dates"]
-    if incident_type == "mechanical_failure":
+    if store.consistency.status == "ambiguous":
+        d = Decision(claim_id=claim_id, decision="undetermined", route="human_review", fraud_score=store.fraud.score,
+                     fraud_signals=[], citations=["ev-form-type", "ev-form-description", "C-03"], confidence=0.5,
+                     needs_human_review=True, explanation="Éléments du dossier insuffisants ou illisibles ; revue humaine requise (C-03).")
+    elif incident_type == "mechanical_failure":
         d = Decision(claim_id=claim_id, decision="not_covered", route="automatic", fraud_score=store.fraud.score,
                      fraud_signals=[], citations=["ev-form-type", "ev-policy-coverage", "C-02"], confidence=0.95,
                      needs_human_review=False, explanation="Panne mécanique sans collision : exclusion C-02.")
@@ -109,7 +117,7 @@ def arbitrate(store: EvidenceStore, contract_clauses: dict[str, str]) -> Decisio
         d = Decision(claim_id=claim_id, decision="undetermined", route="fraud_review", fraud_score=store.fraud.score,
                      fraud_signals=signals, citations=list(dict.fromkeys(cited)), confidence=0.6,
                      needs_human_review=True, explanation="Contradictions matérielles relevées ; revue fraude requise, sans conclusion de fraude.")
-    elif estimate_ev is None or store.consistency.status == "ambiguous":
+    elif estimate_ev is None:
         d = Decision(claim_id=claim_id, decision="undetermined", route="human_review", fraud_score=store.fraud.score,
                      fraud_signals=[], citations=["ev-form-type", "C-03"], confidence=0.5,
                      needs_human_review=True, explanation="Preuve de réparation insuffisante ; revue humaine requise (C-03).")
@@ -129,9 +137,11 @@ def process_claim(claim_data: dict, policy_data: dict) -> ClaimResult:
     policy = Policy.model_validate(policy_data)
     if claim.policy_id != policy.policy_id:
         raise ValueError("invalid_input: policy_id does not match claim")
+    description = claim.incident.description.strip()
     evidences = [
         evidence("ev-form-date", "form", "claim.json#/incident/date", f"Date déclarée : {claim.incident.date}.", incident_date=claim.incident.date.isoformat()),
         evidence("ev-form-type", "form", "claim.json#/incident/type", f"Type déclaré : {claim.incident.type}.", incident_type=claim.incident.type),
+        evidence("ev-form-description", "form", "claim.json#/incident/description", description or "Aucun récit fourni.", description=description),
         evidence("ev-form-amount", "form", "claim.json#/estimated_amount_eur", f"Montant déclaré : {claim.estimated_amount_eur:.2f} EUR.", amount_eur=claim.estimated_amount_eur),
         evidence("ev-policy-coverage", "contract", "policies.json#/coverage", "Garanties de la police : " + ", ".join(policy.coverage), coverage=policy.coverage),
         evidence("ev-policy-dates", "contract", "policies.json#/effective_dates", "Validité de la police : " + str(policy.effective_from) + " au " + str(policy.effective_to), effective_from=policy.effective_from.isoformat(), effective_to=policy.effective_to.isoformat()),
@@ -160,32 +170,13 @@ def process_claim(claim_data: dict, policy_data: dict) -> ClaimResult:
             errors.extend(image_errors)
         # SVG illustrations contain textual labels and are never used as visual predictions.
 
-    estimate_ev = next((ev for ev in evidences if ev.evidence_id.startswith("ev-doc-amount-")), None)
-    estimate_date_ev = next((ev for ev in evidences if ev.evidence_id.startswith("ev-doc-date-")), None)
-    signals: list[FraudSignal] = []
-    if claim.incident.type == "collision" and estimate_ev and claim.estimated_amount_eur > 0:
-        delta = abs(claim.estimated_amount_eur - estimate_ev.attributes["amount_eur"]) / claim.estimated_amount_eur
-        if delta > 0.25:
-            signals.append(FraudSignal(code="amount_mismatch", reason=f"Écart de {delta:.0%} entre montant déclaré et devis.", weight=0.45,
-                                       evidence_ids=["ev-form-amount", estimate_ev.evidence_id]))
-    if claim.incident.type == "collision" and estimate_date_ev and estimate_date_ev.attributes["estimate_date"] < claim.incident.date.isoformat():
-        signals.append(FraudSignal(code="estimate_before_incident", reason="Devis daté avant l'incident déclaré.", weight=0.35,
-                                   evidence_ids=["ev-form-date", estimate_date_ev.evidence_id]))
+    signals = detect_fraud_signals(evidences)
     score = round(min(1.0, 0.05 + sum(s.weight for s in signals)), 2)
-    issues = [s.reason for s in signals] + errors
-    if errors and not signals:
-        status = "ambiguous"
-    elif signals:
-        status = "inconsistent"
-    elif claim.incident.type == "collision" and not estimate_ev:
-        status = "ambiguous"
-        issues.append("Devis de réparation manquant.")
-    else:
-        status = "consistent"
+    consistency = audit_consistency(evidences, signals, errors)
     evidences.append(evidence("ev-risk-summary", "form", "derived#fraud-rules-v1", "Signaux calculés à partir des preuves citées.", signals=[s.model_dump() for s in signals]))
     store = EvidenceStore(claim_id=claim.claim_id, evidences=evidences,
                           fraud=Fraud(score=score, signals=[s.reason for s in signals]),
-                          consistency=Consistency(status=status, issues=issues))
+                          consistency=consistency)
     decision = arbitrate(store, clauses())
     decision.errors.extend(errors)
     if errors and decision.route == "automatic":

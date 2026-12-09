@@ -43,6 +43,57 @@ def test_amount_and_date_contradictions_are_explained():
     assert all(s.evidence_ids for s in result.decision.fraud_signals)
 
 
+@pytest.mark.parametrize("totals", [(1850, 9900), (9900, 1850), (1850, 1850)])
+def test_all_estimates_are_checked(totals, tmp_path, monkeypatch):
+    import vericlaim.pipeline as pipeline
+
+    claim, policy = synthetic_cases()[0]
+    claim["attachments"] = ["first.txt", "second.txt"]
+    documents = tmp_path / "synthetic-dataset"
+    documents.mkdir()
+    for filename, total in zip(claim["attachments"], totals):
+        (documents / filename).write_text(f"Montant total TTC: {total} EUR\nDate du devis: 2026-11-18")
+    monkeypatch.setattr(pipeline, "DATA", tmp_path)
+
+    result = process_claim(claim, policy)
+    if len(set(totals)) == 1:
+        assert result.decision.decision == "covered"
+        assert not result.decision.fraud_signals
+    else:
+        assert result.decision.route == "fraud_review"
+        assert result.decision.eligible_amount_eur is None
+        assert "C-04" in result.decision.citations
+        conflict = next(signal for signal in result.decision.fraud_signals if signal.code == "estimate_totals_conflict")
+        assert set(conflict.evidence_ids) == {"ev-doc-amount-1", "ev-doc-amount-2"}
+        assert set(conflict.evidence_ids) <= set(result.decision.citations)
+
+
+@pytest.mark.parametrize("description", [
+    "Engine failure while parked. There was no collision.",
+    "Panne du moteur. Il n’y a pas eu de collision.",
+])
+def test_collision_narrative_conflict_requires_review(description):
+    claim, policy = synthetic_cases()[0]
+    claim["incident"]["description"] = description
+
+    result = process_claim(claim, policy)
+    assert result.decision.route == "fraud_review"
+    signal, = result.decision.fraud_signals
+    assert signal.code == "incident_type_conflict"
+    assert set(signal.evidence_ids) <= set(result.decision.citations)
+    assert "ev-form-description" in signal.evidence_ids
+    assert "C-04" in result.decision.citations
+
+
+def test_missing_narrative_requires_review():
+    claim, policy = synthetic_cases()[0]
+    claim["incident"]["description"] = " "
+
+    result = process_claim(claim, policy)
+    assert result.decision.route == "human_review"
+    assert {"C-03", "ev-form-description"} <= set(result.decision.citations)
+
+
 def test_out_of_policy_date_is_declined():
     claim, policy = synthetic_cases()[0]
     claim = copy.deepcopy(claim)
