@@ -25,9 +25,13 @@ L'interface est disponible sur `http://127.0.0.1:3000`. Choisissez l'un des quat
 
 Le PDF de déclaration doit contenir du texte sélectionnable et faire au plus 10 Mo et 20 pages. Placez les champs sous des libellés comme `Date de l’incident : 18/11/2026`, `Type de sinistre : Collision`, `Montant déclaré : 1 850,50 €` et `Description de l’incident : Choc latéral au stationnement.` Pour un scan sans texte, utilisez la saisie manuelle.
 
+Les preuves de déclaration indiquent la saisie manuelle, les valeurs extraites du PDF et les corrections. Le serveur relit le PDF lors de l'analyse et compare les valeurs aux champs validés. Les dossiers orientés en revue apparaissent dans une file de suivi. Elle conserve les vérifications à effectuer, le statut et le motif de la conclusion humaine dans le navigateur utilisé pour la démo.
+
 La police de démonstration est préremplie et modifiable. Déposez les devis TXT/PDF et les photos JPG/PNG séparément dans « Pièces jointes », jusqu'à 10 Mo par fichier. L'API supprime les pièces déposées après le traitement.
 
 Pour la démonstration, analysez « Déclaration et devis incohérents » (`CLM-SYN-003`). La vue affiche la revue fraude et compare les montants et les dates. Dans « Preuves et clauses », sélectionnez **C-04** pour retrouver l'extrait et sa source. Si la synthèse Groq est indisponible, la décision et les preuves restent consultables.
+
+Le [scénario de soutenance de 7 minutes](docs/DEMO.md) couvre le dossier normal, le dossier contradictoire, la revue et les deux exemples visuels.
 
 ### Tests et résultats
 

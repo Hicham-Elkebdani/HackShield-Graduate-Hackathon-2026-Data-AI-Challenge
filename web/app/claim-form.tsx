@@ -38,6 +38,7 @@ export function ClaimForm({
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState("");
   const [importStatus, setImportStatus] = useState("");
+  const [declarationPdf, setDeclarationPdf] = useState<File | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
   const policyPanel = useRef<HTMLDetailsElement>(null);
@@ -52,6 +53,7 @@ export function ClaimForm({
     input.value = "";
     setImportError("");
     setImportStatus("");
+    setDeclarationPdf(null);
     if (!/\.pdf$/i.test(file.name) || file.size > maxFileBytes) {
       setImportError("Sélectionnez un PDF de 10 Mo maximum.");
       return;
@@ -75,6 +77,7 @@ export function ClaimForm({
         amount_eur: String(preview.amount_eur ?? ""),
         description: preview.description ?? "",
       });
+      setDeclarationPdf(file);
       setImportStatus(Object.values(preview).some((value) => value === null)
         ? "Vérifiez les valeurs extraites et complétez les champs restés vides."
         : "Déclaration préremplie. Vérifiez les valeurs et corrigez-les si nécessaire avant l’analyse.");
@@ -149,6 +152,7 @@ export function ClaimForm({
       deductible_eur: deductibleAmount,
     }));
     body.append("explain_contract", String(fields.has("explain-contract")));
+    if (mode === "pdf" && declarationPdf) body.append("declaration_file", declarationPdf);
     for (const file of files) body.append("files", file);
     await onSubmit(body);
   }

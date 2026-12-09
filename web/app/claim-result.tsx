@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ClaimPhotos } from "./claim-photos";
+import { reviewTasks } from "./claim-review";
 
 export type Evidence = {
   evidence_id: string;
@@ -82,6 +83,11 @@ const factTitles: Record<string, string> = {
 const estimateTitles: Record<string, string> = {
   amount: "Montant du devis", date: "Date du devis", zone: "Zone réparée",
 };
+const originLabels: Record<string, string> = {
+  manual: "Saisie manuelle",
+  pdf_confirmed: "Valeur extraite du PDF et confirmée",
+  pdf_corrected: "Valeur extraite du PDF puis corrigée",
+};
 const analysisMessages = {
   not_configured: "La synthèse Groq n’est pas configurée.",
   unavailable: "La synthèse est momentanément indisponible.",
@@ -150,6 +156,8 @@ export function ClaimResultView({ result, attachments }: { result: ClaimResult; 
   });
   const [selectedId, setSelectedId] = useState(cited[0]?.item.evidence_id ?? store.evidences[0]?.evidence_id);
   const selected = selectedId ? byId.get(selectedId) : undefined;
+  const origin = selected?.attributes.declaration_origin;
+  const originalValue = selected?.attributes.pdf_extracted_value;
   const orderedEvidence = [...new Set([...cited.map(({ item }) => item), ...store.evidences])];
   const verdict = verdicts[decision.decision];
   const signals = decision.fraud_signals;
@@ -180,8 +188,10 @@ export function ClaimResultView({ result, attachments }: { result: ClaimResult; 
             <span className="decision-route">{routes[decision.route]}</span>
           </div>
           <p>{decision.explanation}</p>
-          {decision.route === "fraud_review" && <p className="decision-next"><strong>À faire</strong> Comparer les informations contradictoires avant de statuer.</p>}
-          {decision.route === "human_review" && <p className="decision-next"><strong>À faire</strong> Vérifier le dossier et demander les pièces manquantes si nécessaire.</p>}
+          {decision.route !== "automatic" && <div className="decision-next">
+            <ul className="review-tasks">{reviewTasks(result).map((task) => <li key={task}>{task}</li>)}</ul>
+            <a className="citation-link" href="#revue">Ouvrir la file de revue</a>
+          </div>}
         </div>
         <dl className="decision-facts">
           <div><dt>Cohérence des pièces</dt><dd>{consistencyLabels[store.consistency.status]}</dd></div>
@@ -230,6 +240,10 @@ export function ClaimResultView({ result, attachments }: { result: ClaimResult; 
               <dl>
                 <div><dt>Source</dt><dd className="mono">{selected.source_ref}</dd></div>
                 <div><dt>Identifiant de la preuve</dt><dd className="mono">{selected.evidence_id}</dd></div>
+                {typeof origin === "string" && originLabels[origin] &&
+                  <div><dt>Origine du champ</dt><dd>{originLabels[origin]}</dd></div>}
+                {origin === "pdf_corrected" && (typeof originalValue === "string" || typeof originalValue === "number") &&
+                  <div><dt>Valeur extraite avant correction</dt><dd>{typeof originalValue === "number" ? currency.format(originalValue) : originalValue}</dd></div>}
                 {selected.source_type === "image" &&
                   <div><dt>Confiance de la détection</dt><dd>{Math.round(selected.confidence * 100)} %</dd></div>}
               </dl>

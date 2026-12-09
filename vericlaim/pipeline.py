@@ -9,6 +9,7 @@ from pathlib import Path
 from .arbiter import arbitrate
 from .checks import audit_consistency, detect_fraud_signals
 from .contract import select_contract_evidence
+from .declaration import DeclarationPreview
 from .groq_rag import generate_contract_analysis
 from .models import ClaimInput, ClaimResult, Evidence, EvidenceStore, Fraud, PhotoAssessment, Policy
 from .vision import photo_evidence
@@ -68,7 +69,8 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
     return result, errors
 
 
-def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool = False) -> ClaimResult:
+def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool = False,
+                  declaration: DeclarationPreview | None = None, form_submission: bool = False) -> ClaimResult:
     claim = ClaimInput.model_validate(claim_data)
     policy = Policy.model_validate(policy_data)
     if claim.policy_id != policy.policy_id:
@@ -83,6 +85,21 @@ def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool
         evidence("ev-policy-dates", "contract", "policies.json#/effective_dates", "Validité de la police : " + str(policy.effective_from) + " au " + str(policy.effective_to), effective_from=policy.effective_from.isoformat(), effective_to=policy.effective_to.isoformat()),
         evidence("ev-policy-deductible", "contract", "policies.json#/deductible_eur", f"Franchise : {policy.deductible_eur:.2f} EUR.", deductible_eur=policy.deductible_eur),
     ]
+    fields = {
+        "ev-form-date": "incident_date", "ev-form-type": "incident_type",
+        "ev-form-description": "description", "ev-form-amount": "amount_eur",
+    }
+    extracted_fields = declaration.model_dump(mode="json") if declaration else {}
+    for item in evidences:
+        if form_submission and (field := fields.get(item.evidence_id)):
+            original = extracted_fields.get(field)
+            if original is None:
+                item.attributes["declaration_origin"] = "manual"
+            elif original == item.attributes[field]:
+                item.attributes["declaration_origin"] = "pdf_confirmed"
+                item.source_ref = f"declaration.pdf#{field}"
+            else:
+                item.attributes.update(declaration_origin="pdf_corrected", pdf_extracted_value=original)
     errors: list[str] = []
     document_number = 0
     image_number = 0

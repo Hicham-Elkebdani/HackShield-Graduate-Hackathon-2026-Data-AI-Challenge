@@ -71,8 +71,9 @@ async def declaration_preview(file: Annotated[UploadFile, File()]) -> Declaratio
 async def upload(
     claim_json: str = Form(...),
     policy_json: str = Form(...),
-    files: list[UploadFile] = File(default=[]),
+    files: Annotated[list[UploadFile] | None, File()] = None,
     explain_contract: Annotated[bool, Form()] = False,
+    declaration_file: Annotated[UploadFile | None, File()] = None,
 ):
     try:
         claim = json.loads(claim_json)
@@ -81,12 +82,13 @@ async def upload(
             raise ValueError("Claim and policy must be JSON objects")
     except (json.JSONDecodeError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=f"invalid_input: {exc}") from exc
+    declaration = await declaration_preview(declaration_file) if declaration_file is not None else None
     raw = DATA / "raw"
     raw.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="upload-", dir=raw) as temp:
         temp_path = Path(temp)
         names = []
-        for index, file in enumerate(files, start=1):
+        for index, file in enumerate(files or [], start=1):
             suffix = Path(file.filename or "").suffix.lower()
             if suffix not in {".txt", ".pdf", ".png", ".jpg", ".jpeg"}:
                 raise HTTPException(status_code=422, detail="invalid_input: unsupported file type")
@@ -99,6 +101,8 @@ async def upload(
             names.append("../raw/" + temp_path.name + "/" + target.name)
         claim["attachments"] = names
         try:
-            return await run_in_threadpool(process_claim, claim, policy, explain_contract=explain_contract)
+            return await run_in_threadpool(process_claim, claim, policy,
+                                           explain_contract=explain_contract, declaration=declaration,
+                                           form_submission=True)
         except (ValidationError, ValueError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc

@@ -140,3 +140,22 @@ def test_upload_associates_each_photo_with_its_own_evidence(monkeypatch):
         (0, "detected", ["ev-image-damage-1-1"]), (2, "no_detection", []),
     ]
     assert result.decision.decision == "covered"
+
+
+def test_declaration_provenance_compares_uploaded_pdf_to_submitted_fields():
+    claim, policy = synthetic_cases()[0]
+    pdf = declaration_pdf(
+        f"Date du sinistre : {claim['incident']['date']}",
+        "Type de sinistre : Collision",
+        "Montant déclaré : 1700 EUR",
+    )
+    file = uploaded("declaration.pdf", pdf)
+    with file.file:
+        result = asyncio.run(upload(claim_json=json.dumps(claim), policy_json=json.dumps(policy), declaration_file=file))
+    evidence = {item.evidence_id: item for item in result.evidence_store.evidences}
+    assert evidence["ev-form-date"].attributes["declaration_origin"] == "pdf_confirmed"
+    assert evidence["ev-form-date"].source_ref == "declaration.pdf#incident_date"
+    assert evidence["ev-form-amount"].attributes["declaration_origin"] == "pdf_corrected"
+    assert evidence["ev-form-amount"].attributes["pdf_extracted_value"] == 1700
+    assert evidence["ev-form-amount"].attributes["amount_eur"] == claim["estimated_amount_eur"]
+    assert evidence["ev-form-description"].attributes["declaration_origin"] == "manual"

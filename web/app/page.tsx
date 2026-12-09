@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DemoCases, type DemoCase } from "./demo-cases";
 import { ClaimForm } from "./claim-form";
 import { ClaimResultView, type ClaimResult } from "./claim-result";
+import { ClaimReview, reviewTasks, savedReviews, saveReviews, type ReviewOutcome, type ReviewTicket } from "./claim-review";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -13,11 +14,24 @@ export default function Home() {
   const [loadingCase, setLoadingCase] = useState<string | null>(null);
   const [result, setResult] = useState<ClaimResult | null>(null);
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [reviews, setReviews] = useState<ReviewTicket[]>([]);
+  const [storageError, setStorageError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [uploadError, setUploadError] = useState("");
   const [listError, setListError] = useState("");
   const resultHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const refresh = () => {
+      const saved = savedReviews();
+      if (saved) setReviews(saved);
+      else setStorageError(true);
+    };
+    refresh();
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -43,13 +57,34 @@ export default function Home() {
     }
   }, [result]);
 
+  function updateReviews(tickets: ReviewTicket[]) {
+    setReviews(tickets);
+    setStorageError(!saveReviews(tickets));
+  }
+
+  function showResult(analyzed: ClaimResult) {
+    const { claim_id: claimId, route } = analyzed.decision;
+    if (route !== "automatic") {
+      const tickets = savedReviews() ?? reviews;
+      const prior = tickets.find((ticket) => ticket.claimId === claimId);
+      const ticket = { ...prior, claimId, route, tasks: reviewTasks(analyzed) };
+      updateReviews([ticket, ...tickets.filter((item) => item.claimId !== claimId)]);
+    }
+    setResult(analyzed);
+  }
+
+  function recordReview(claimId: string, outcome: ReviewOutcome, note: string) {
+    updateReviews((savedReviews() ?? reviews).map((ticket) =>
+      ticket.claimId === claimId ? { ...ticket, outcome, note } : ticket));
+  }
+
   async function loadCase(claimId: string) {
     setBusy(true); setLoadingCase(claimId); setError(""); setResult(null);
     setAttachments([]);
     try {
       const response = await fetch(`${API}/api/cases/${encodeURIComponent(claimId)}`);
       if (!response.ok) throw new Error(await response.text());
-      setResult(await response.json());
+      showResult(await response.json());
     } catch {
       setError("Impossible d’analyser le dossier. Vérifiez la connexion avec l’API, puis réessayez.");
     } finally { setBusy(false); setLoadingCase(null); }
@@ -70,7 +105,7 @@ export default function Home() {
       }
       const analyzed: ClaimResult = await response.json();
       setAttachments(data.getAll("files").filter((file): file is File => file instanceof File));
-      setResult(analyzed);
+      showResult(analyzed);
     } catch {
       setUploadError("Impossible de joindre l’API. Vérifiez que VeriClaim est lancé.");
     } finally { setBusy(false); }
@@ -84,6 +119,7 @@ export default function Home() {
           <a href="#cas">Cas de démonstration</a>
           <a href="#nouveau">Nouveau dossier</a>
           <a href="#resultat">Résultat</a>
+          <a href="#revue">File de revue</a>
         </nav>
       </div>
     </header>
@@ -113,6 +149,7 @@ export default function Home() {
       {!busy && !result && <p className="panel">Analysez un dossier pour afficher son résultat.</p>}
       {result && <ClaimResultView key={result.decision.claim_id} result={result} attachments={attachments} />}
     </section>
+    <ClaimReview tickets={reviews} storageError={storageError} onSave={recordReview} />
     <footer className="workspace-footer">VeriClaim · Prototype HackShield E2</footer>
   </main></>;
 }
