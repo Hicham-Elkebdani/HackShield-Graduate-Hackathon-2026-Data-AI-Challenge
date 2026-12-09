@@ -32,11 +32,14 @@ RUNS = Path("/content/vehide_runs")
 
 
 def records(path: Path) -> list[dict]:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
     if isinstance(data, dict) and "_via_img_metadata" in data:
         data = data["_via_img_metadata"]
     values = list(data.values()) if isinstance(data, dict) else data
-    result = [item for item in values if isinstance(item, dict) and item.get("filename")]
+    result = []
+    for item in values:
+        if isinstance(item, dict) and (filename := item.get("filename") or item.get("name")):
+            result.append({**item, "filename": filename})
     if not result:
         raise ValueError(f"Aucune annotation VIA reconnue dans {path}")
     return result
@@ -61,15 +64,17 @@ def locate_image(item: dict, index: dict, split: str) -> Path:
 
 
 def is_non_damage(region: dict) -> bool:
-    attrs = region.get("region_attributes", {})
+    attrs = region.get("region_attributes", region.get("class", ""))
     values = json.dumps(attrs, ensure_ascii=False).lower()
     return any(word in values for word in ("non-damag", "no damage", "undamaged", "khong_hu", "không hư"))
 
 
 def box_from_shape(shape: dict, width: int, height: int):
-    if "all_points_x" in shape and "all_points_y" in shape:
-        xs = [float(v) for v in shape["all_points_x"]]
-        ys = [float(v) for v in shape["all_points_y"]]
+    points_x = shape.get("all_points_x", shape.get("all_x"))
+    points_y = shape.get("all_points_y", shape.get("all_y"))
+    if points_x is not None and points_y is not None:
+        xs = [float(v) for v in points_x]
+        ys = [float(v) for v in points_y]
         if not xs or len(xs) != len(ys):
             return None
         x1, x2, y1, y2 = min(xs), max(xs), min(ys), max(ys)
@@ -107,7 +112,7 @@ def convert_split(items: list[tuple[dict, Path]], split: str) -> dict:
         for region in regions:
             if is_non_damage(region):
                 continue
-            box = box_from_shape(region.get("shape_attributes", {}), width, height)
+            box = box_from_shape(region.get("shape_attributes", region), width, height)
             if box is None:
                 skipped += 1
                 continue

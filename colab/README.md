@@ -1,6 +1,6 @@
 # Entraîner le détecteur VehiDE dans Google Colab
 
-Ouvrir [`train_vehide_colab.ipynb`](train_vehide_colab.ipynb) dans Google Colab, activer un GPU, puis exécuter les trois cellules dans l'ordre. Le téléchargement du dataset utilise `kagglehub`. Si Kaggle demande une authentification, placer le jeton dans les **Secrets Colab** sous le nom `KAGGLE_API_TOKEN` ; ne jamais écrire la valeur dans le notebook ni dans Git.
+Ouvrir [`train_vehide_colab.ipynb`](train_vehide_colab.ipynb) dans Google Colab, activer un GPU, puis exécuter les deux cellules de code dans l'ordre. Le téléchargement du dataset utilise `kagglehub`. Si Kaggle demande une authentification, placer le jeton dans les **Secrets Colab** sous le nom `KAGGLE_API_TOKEN` et autoriser le notebook à y accéder.
 
 Le notebook convertit les annotations VIA en boîtes YOLO pour **une seule classe `damage`**, entraîne un petit détecteur, évalue `best.pt` sur un jeu de test distinct et télécharge `vehicle_damage_model.zip`. Les limites de taille des partitions et le nombre d'époques sont réglables au début du code. La sortie `model_info.json` contient les tailles des partitions et les métriques réellement calculées.
 
