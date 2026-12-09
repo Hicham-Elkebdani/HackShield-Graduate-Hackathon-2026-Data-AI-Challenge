@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-L'interface est disponible sur `http://127.0.0.1:3000`. Elle permet de choisir un des quatre cas fournis ou de soumettre un formulaire JSON, une police JSON et des pièces TXT/PDF/photos. Les fichiers déposés sont limités à 10 Mo chacun et supprimés après le traitement.
+L'interface est disponible sur `http://127.0.0.1:3000`. Choisissez l'un des quatre cas fournis ou saisissez la date, le type, le montant et le récit dans « Nouveau dossier ». La police de démonstration est préremplie et modifiable. Les pièces acceptées sont les devis TXT/PDF et les photos JPG/PNG, jusqu'à 10 Mo par fichier. L'API supprime les pièces déposées après le traitement.
 
 ### Tests et résultats
 

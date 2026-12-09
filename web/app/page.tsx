@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DemoCases, type DemoCase } from "./demo-cases";
+import { ClaimForm } from "./claim-form";
 
 type Evidence = { evidence_id: string; source_type: string; source_ref: string; claim: string; confidence: number };
 type Signal = { code: string; reason: string; weight: number; evidence_ids: string[] };
@@ -30,12 +31,9 @@ export default function Home() {
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [uploadError, setUploadError] = useState("");
   const [listError, setListError] = useState("");
   const resultHeading = useRef<HTMLHeadingElement>(null);
-  const [claimText, setClaimText] = useState("{\n  \"claim_id\": \"CLM-DEMO\",\n  \"policy_id\": \"POL-DEMO\",\n  \"incident\": {\"date\": \"2026-11-17\", \"type\": \"collision\", \"description\": \"Choc latéral\"},\n  \"estimated_amount_eur\": 1850\n}");
-  const [policyText, setPolicyText] = useState("{\n  \"policy_id\": \"POL-DEMO\",\n  \"product\": \"auto-premium\",\n  \"effective_from\": \"2026-01-01\",\n  \"effective_to\": \"2026-12-31\",\n  \"coverage\": [\"collision_damage\"],\n  \"deductible_eur\": 300\n}");
-  const [files, setFiles] = useState<File[]>([]);
-  const [explainContract, setExplainContract] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,18 +70,22 @@ export default function Home() {
     } finally { setBusy(false); setLoadingCase(null); }
   }
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setResult(null);
+  async function submit(data: FormData) {
+    setBusy(true); setError(""); setUploadError(""); setResult(null);
     try {
-      const data = new FormData();
-      data.append("claim_json", JSON.stringify(JSON.parse(claimText)));
-      data.append("policy_json", JSON.stringify(JSON.parse(policyText)));
-      data.append("explain_contract", String(explainContract));
-      files.forEach(file => data.append("files", file));
       const response = await fetch(`${API}/api/claims/upload`, { method: "POST", body: data });
-      if (!response.ok) throw new Error(await response.text());
+      if (!response.ok) {
+        setUploadError(response.status === 413
+          ? "Une pièce dépasse la limite de 10 Mo par fichier."
+          : response.status === 422
+            ? "Le dossier a été rejeté. Vérifiez les champs et les formats des pièces."
+            : "Le serveur n’a pas pu traiter le dossier. Réessayez.");
+        return;
+      }
       setResult(await response.json());
-    } catch (e) { setError(String(e)); } finally { setBusy(false); }
+    } catch {
+      setUploadError("Impossible de joindre l’API. Vérifiez que VeriClaim est lancé.");
+    } finally { setBusy(false); }
   }
 
   const decision = result?.decision;
@@ -114,16 +116,7 @@ export default function Home() {
 
     <section id="nouveau" className="workspace-section" aria-labelledby="new-case-title">
       <div className="section-heading"><div><h2 id="new-case-title">Nouveau dossier</h2><p>Ajoutez une déclaration, une police et les pièces disponibles.</p></div></div>
-      <form className="panel" onSubmit={submit}>
-        <label className="label">Déclaration JSON</label><textarea className="field mb-3 mt-1 h-36 font-mono text-xs" value={claimText} onChange={e => setClaimText(e.target.value)} />
-        <label className="label">Police JSON</label><textarea className="field mb-3 mt-1 h-36 font-mono text-xs" value={policyText} onChange={e => setPolicyText(e.target.value)} />
-        <label className="label">Pièces</label><input className="field mb-4 mt-1" type="file" multiple accept=".txt,.pdf,.png,.jpg,.jpeg" onChange={e => setFiles(Array.from(e.target.files || []))} />
-        <label className="mb-4 flex items-start gap-2 text-sm text-slate-700">
-          <input className="mt-1" type="checkbox" checked={explainContract} onChange={e => setExplainContract(e.target.checked)} />
-          <span>Demander une synthèse des clauses avec Groq. Seuls les faits structurés utiles et les clauses citées sont envoyés.</span>
-        </label>
-        <button className="button" disabled={busy} type="submit">Traiter le dossier</button>
-      </form>
+      <ClaimForm busy={busy} submitting={busy && loadingCase === null} requestError={uploadError} onSubmit={submit} />
     </section>
 
     <section id="resultat" className="workspace-section" aria-labelledby="result-title">
