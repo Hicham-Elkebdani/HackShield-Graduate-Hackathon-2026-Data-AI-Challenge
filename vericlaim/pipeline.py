@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import re
-from datetime import date as calendar_date
 from pathlib import Path
+
+from pypdf import PdfReader
 
 from .arbiter import arbitrate
 from .checks import audit_consistency, detect_fraud_signals
 from .contract import select_contract_evidence
 from .declaration import DeclarationPreview
+from .document_values import parse_document_date, parse_euro_amount
 from .groq_rag import generate_contract_analysis
 from .models import ClaimInput, ClaimResult, Evidence, EvidenceStore, Fraud, PhotoAssessment, Policy
 from .vision import photo_evidence
@@ -17,8 +19,8 @@ from .vision import photo_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-AMOUNT = re.compile(r"Montant\s+total\s+TTC\s*:\s*([\d\s.,]+)\s*EUR", re.IGNORECASE)
-DATE = re.compile(r"Date\s+du\s+devis\s*:\s*(\d{4}-\d{2}-\d{2})", re.IGNORECASE)
+AMOUNT = re.compile(r"\b(?:Montant\s+)?total\s+TTC\b[^\S\n]*:?[^\S\n]*([^\r\n]*)", re.IGNORECASE)
+DATE = re.compile(r"\bDate\s+du\s+devis\b[^\S\n]*:?[^\S\n]*([^\r\n]*)", re.IGNORECASE)
 ZONE = re.compile(r"Zone\s*:\s*(.+)", re.IGNORECASE)
 
 
@@ -34,38 +36,55 @@ def resolve_attachment(name: str) -> Path:
 
 
 def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str]]:
-    errors: list[str] = []
+    is_pdf = path.suffix.lower() == ".pdf"
     try:
-        if path.suffix.lower() == ".txt":
-            text = path.read_text(encoding="utf-8")
+        if is_pdf:
+            pages = [page.extract_text() or "" for page in PdfReader(str(path)).pages]
         else:
-            from pypdf import PdfReader
-
-            text = "\n".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
+            pages = [path.read_text(encoding="utf-8")]
     except Exception:
         return [], [f"extraction_failed: cannot read {path.name}"]
-    if not text.strip():
+    if not any(page.strip() for page in pages):
         return [], [f"low_quality: no extractable text in {path.name}"]
+
     result: list[Evidence] = []
-    source = path.name
-    if match := AMOUNT.search(text):
-        raw = match.group(1).strip().replace(" ", "").replace(",", ".")
-        try:
-            value = float(raw)
-            result.append(evidence(f"ev-doc-amount-{number}", "pdf", f"{source}#amount", f"Devis : {value:.2f} EUR TTC.", amount_eur=value))
-        except ValueError:
-            errors.append(f"extraction_failed: invalid amount in {source}")
-    if match := DATE.search(text):
-        try:
-            estimate_date = calendar_date.fromisoformat(match.group(1)).isoformat()
-        except ValueError:
-            errors.append(f"extraction_failed: invalid date in {source}")
-        else:
-            result.append(evidence(f"ev-doc-date-{number}", "pdf", f"{source}#date", f"Devis daté du {estimate_date}.", estimate_date=estimate_date))
-    if match := ZONE.search(text):
-        result.append(evidence(f"ev-doc-zone-{number}", "pdf", f"{source}#zone", f"Réparations : {match.group(1).strip()}.", zone=match.group(1).strip()))
-    if not result:
-        errors.append(f"extraction_failed: no supported fields in {source}")
+    errors: list[str] = []
+    amount_count = 0
+    date_count = 0
+    seen_dates: set[str] = set()
+    zone_found = False
+    for page_number, page in enumerate(pages, start=1):
+        source = f"{path.name}#page={page_number}" if is_pdf else path.name
+        fragment = "&" if is_pdf else "#"
+        for match in AMOUNT.finditer(page):
+            amount = parse_euro_amount(match[1])
+            if amount is None:
+                errors.append(f"extraction_failed: invalid estimate amount in {source}")
+                continue
+            amount_count += 1
+            suffix = f"-{amount_count}" if amount_count > 1 else ""
+            result.append(evidence(f"ev-doc-amount-{number}{suffix}", "pdf", f"{source}{fragment}amount={amount_count}",
+                                   f"Devis : {amount:.2f} EUR TTC.", amount_eur=amount))
+        for match in DATE.finditer(page):
+            date = parse_document_date(match[1])
+            if date is None:
+                errors.append(f"extraction_failed: invalid estimate date in {source}")
+                continue
+            date_count += 1
+            date_value = date.isoformat()
+            seen_dates.add(date_value)
+            suffix = f"-{date_count}" if date_count > 1 else ""
+            result.append(evidence(f"ev-doc-date-{number}{suffix}", "pdf", f"{source}{fragment}date={date_count}",
+                                   f"Devis daté du {date_value}.", estimate_date=date_value))
+        if not zone_found and (match := ZONE.search(page)):
+            zone = match[1].strip()
+            result.append(evidence(f"ev-doc-zone-{number}", "pdf", f"{source}{fragment}zone",
+                                   f"Réparations : {zone}.", zone=zone))
+            zone_found = True
+    if len(seen_dates) > 1:
+        errors.append(f"extraction_failed: conflicting estimate dates in {path.name}")
+    if not result and not errors:
+        errors.append(f"extraction_failed: no supported fields in {path.name}")
     return result, errors
 
 

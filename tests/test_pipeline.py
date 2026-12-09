@@ -120,11 +120,35 @@ def test_missing_narrative_requires_review():
 
 def test_out_of_policy_date_is_declined():
     claim, policy = synthetic_cases()[0]
-    claim = copy.deepcopy(claim)
-    claim["incident"]["date"] = "2027-01-01"
+    policy = dict(policy, effective_to="2026-11-16")
     result = process_claim(claim, policy)
     assert result.decision.decision == "not_covered"
     assert "C-01" in result.decision.citations
+
+
+def test_out_of_policy_date_with_contradiction_is_reviewed_first():
+    claim, policy = synthetic_cases()[0]
+    claim["incident"]["date"] = "2027-01-01"
+    result = process_claim(claim, policy)
+    assert result.decision.route == "fraud_review"
+    assert "estimate_before_incident" in {signal.code for signal in result.decision.fraud_signals}
+
+
+@pytest.mark.parametrize(("description", "decision", "route"), [
+    ("Après une collision avec un poteau, le moteur a calé.", "undetermined", "fraud_review"),
+    ("Le véhicule a percuté une borne et le moteur ne démarre plus.", "undetermined", "fraud_review"),
+    ("Il n’y a pas eu de collision avec un poteau. Le moteur a calé.", "not_covered", "automatic"),
+])
+def test_mechanical_failure_checks_collision_in_narrative(description, decision, route):
+    claim, policy = synthetic_cases()[3]
+    claim["incident"]["description"] = description
+    result = process_claim(claim, policy)
+    assert result.decision.decision == decision
+    assert result.decision.route == route
+    if route == "fraud_review":
+        signal, = result.decision.fraud_signals
+        assert signal.code == "incident_type_conflict"
+        assert {"C-04", "ev-form-type", "ev-form-description"} <= set(result.decision.citations)
 
 
 def test_missing_attachment_is_observable_and_not_accepted():

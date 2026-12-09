@@ -106,6 +106,64 @@ def test_upload_repair_estimate():
     assert result.decision.decision == "covered"
 
 
+@pytest.mark.parametrize("date_text", ["2026-11-01", "01/11/2026", "01.11.2026"])
+def test_earlier_estimate_pdf_date_is_detected(date_text):
+    claim, policy = synthetic_cases()[0]
+    file = uploaded("devis.pdf", declaration_pdf("Montant total TTC : 1 850,00 €", f"Date du devis : {date_text}"))
+    with file.file:
+        result = asyncio.run(upload(claim_json=json.dumps(claim), policy_json=json.dumps(policy), files=[file]))
+    assert result.decision.route == "fraud_review"
+    assert result.decision.eligible_amount_eur is None
+    signal, = result.decision.fraud_signals
+    assert signal.code == "estimate_before_incident"
+    date_evidence = next(item for item in result.evidence_store.evidences if item.evidence_id == "ev-doc-date-1")
+    assert date_evidence.attributes["estimate_date"] == "2026-11-01"
+    assert date_evidence.evidence_id in signal.evidence_ids
+
+
+@pytest.mark.parametrize("value", ["1 850,00 €", "1.850,00 EUR", "1850.00 EUR"])
+def test_euro_estimate_with_decimal_amount_is_covered(value):
+    claim, policy = synthetic_cases()[0]
+    file = uploaded("devis.pdf", declaration_pdf(f"Montant total TTC : {value}", "Date du devis : 18/11/2026"))
+    with file.file:
+        result = asyncio.run(upload(claim_json=json.dumps(claim), policy_json=json.dumps(policy), files=[file]))
+    assert result.decision.decision == "covered"
+    assert result.decision.eligible_amount_eur == 1550
+
+
+@pytest.mark.parametrize("second_amount,route", [(9900, "fraud_review"), (1850, "automatic")])
+def test_totals_on_separate_pages_of_same_estimate_are_checked(second_amount, route):
+    claim, policy = synthetic_cases()[0]
+    buffer = BytesIO()
+    pdf = Canvas(buffer)
+    pdf.drawString(50, 750, "Montant total TTC : 1 850 EUR")
+    pdf.showPage()
+    pdf.drawString(50, 750, f"Total TTC : {second_amount} EUR")
+    pdf.drawString(50, 720, "Date du devis : 18/11/2026")
+    pdf.showPage()
+    pdf.save()
+    file = uploaded("devis.pdf", buffer.getvalue())
+    with file.file:
+        result = asyncio.run(upload(claim_json=json.dumps(claim), policy_json=json.dumps(policy), files=[file]))
+    assert result.decision.route == route
+    amounts = [item for item in result.evidence_store.evidences if item.evidence_id.startswith("ev-doc-amount-")]
+    assert [item.attributes["amount_eur"] for item in amounts] == [1850, second_amount]
+    assert [item.source_ref.split("#")[1] for item in amounts] == ["page=1&amount=1", "page=2&amount=2"]
+    if route == "fraud_review":
+        conflict = next(signal for signal in result.decision.fraud_signals if signal.code == "estimate_totals_conflict")
+        assert set(conflict.evidence_ids) == {item.evidence_id for item in amounts}
+        assert set(conflict.evidence_ids) <= set(result.decision.citations)
+
+
+def test_unreadable_estimate_date_requires_human_review():
+    claim, policy = synthetic_cases()[0]
+    file = uploaded("devis.pdf", declaration_pdf("Total TTC : 1850 EUR", "Date du devis : 31/11/2026"))
+    with file.file:
+        result = asyncio.run(upload(claim_json=json.dumps(claim), policy_json=json.dumps(policy), files=[file]))
+    assert result.decision.route == "human_review"
+    assert any("invalid estimate date" in error for error in result.decision.errors)
+
+
 def test_invalid_upload_is_rejected():
     claim, policy = synthetic_cases()[0]
     file = uploaded("bad.exe", b"x")

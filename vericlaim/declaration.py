@@ -1,6 +1,5 @@
 """Extract editable declaration fields from a text-based PDF."""
 
-import math
 import re
 import unicodedata
 from datetime import date
@@ -9,6 +8,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 from pypdf import PdfReader
+
+from .document_values import parse_document_date, parse_euro_amount
 
 
 IncidentType = Literal["collision", "mechanical_failure", "other"]
@@ -39,8 +40,6 @@ INCIDENT_TYPES: dict[str, IncidentType] = {
     "other": "other",
 }
 LABEL = re.compile(r"^([^:\d][^:]{0,50}):\s*(.*)$")
-AMOUNT = re.compile(r"((?:\d{1,3}(?: \d{3})+|\d+)(?:[.,]\d{1,2})?)\s*(?:EUR|€)?", re.IGNORECASE)
-EUROPEAN_DATE = re.compile(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})")
 
 
 class DeclarationPreview(BaseModel):
@@ -61,23 +60,12 @@ def normalize(value: str) -> str:
 
 def parse_field(field: str, value: str) -> date | str | float | None:
     if field == "incident_date":
-        try:
-            if match := EUROPEAN_DATE.fullmatch(value):
-                day, month, year = map(int, match.groups())
-                return date(year, month, day)
-            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-                return date.fromisoformat(value)
-        except ValueError:
-            return None
-    elif field == "incident_type":
+        return parse_document_date(value)
+    if field == "incident_type":
         return INCIDENT_TYPES.get(normalize(value))
-    elif field == "amount_eur":
-        if match := AMOUNT.fullmatch(" ".join(value.split())):
-            amount = float(match[1].replace(" ", "").replace(",", "."))
-            return amount if math.isfinite(amount) else None
-    else:
-        return value or None
-    return None
+    if field == "amount_eur":
+        return parse_euro_amount(value)
+    return value or None
 
 
 def parse_declaration_pdf(content: bytes) -> DeclarationPreview:

@@ -29,6 +29,8 @@ Les preuves de déclaration indiquent la saisie manuelle, les valeurs extraites 
 
 La police de démonstration est préremplie et modifiable. Déposez les devis TXT/PDF et les photos JPG/PNG séparément dans « Pièces jointes », jusqu'à 10 Mo par fichier. L'API supprime les pièces déposées après le traitement.
 
+Pour les devis lisibles, VeriClaim reconnaît notamment les dates ISO ou au format jour/mois/année et les montants comme 1 850,00 €. Il vérifie les totaux trouvés sur toutes les pages et cite les pages concernées. Une date ou un total signalé mais illisible, des montants contradictoires ou un récit incompatible avec le sinistre orientent le dossier vers une revue avant toute décision automatique.
+
 Pour la démonstration, analysez « Déclaration et devis incohérents » (`CLM-SYN-003`). La vue affiche la revue fraude et compare les montants et les dates. Dans « Preuves et clauses », sélectionnez **C-04** pour retrouver l'extrait et sa source. Si la synthèse Groq est indisponible, la décision et les preuves restent consultables.
 
 Le [scénario de soutenance de 7 minutes](docs/DEMO.md) couvre le dossier normal, le dossier contradictoire, la revue et les deux exemples visuels.

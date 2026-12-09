@@ -4,6 +4,7 @@ import argparse
 import copy
 import json
 import statistics
+from datetime import date, timedelta
 from pathlib import Path
 from time import perf_counter
 
@@ -49,9 +50,9 @@ def evaluate(output_dir: Path) -> dict:
     changed_amount = copy.deepcopy(base_claim)
     changed_amount["estimated_amount_eur"] = 9000
     variants.append(("amount_mismatch", changed_amount, base_policy, "fraud_review"))
-    changed_date = copy.deepcopy(base_claim)
-    changed_date["incident"]["date"] = "2027-01-01"
-    variants.append(("out_of_policy_date", changed_date, base_policy, "automatic"))
+    day_before_incident = date.fromisoformat(base_claim["incident"]["date"]) - timedelta(days=1)
+    expired_policy = dict(base_policy, effective_to=day_before_incident.isoformat())
+    variants.append(("out_of_policy_date", base_claim, expired_policy, "automatic"))
     for name, claim, policy, expected_route in variants:
         result = process_claim(claim, policy)
         perturbations.append({"name": name, "route": result.decision.route,

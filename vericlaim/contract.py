@@ -49,14 +49,14 @@ def select_contract_evidence(
     incident_type = facts["ev-form-type"].attributes["incident_type"]
     if incident_type == "mechanical_failure":
         required = MECHANICAL_CLAUSES
-        excluded = COLLISION_CLAUSES - required
         terms = "mechanical failure excluded garantie panne mecanique"
     else:
         required = COLLISION_CLAUSES
-        excluded = MECHANICAL_CLAUSES - required
         terms = "collision damage coverage date policy effective garantie franchise deductible"
     if signals:
+        required = required | {"C-04"}
         terms += " material contradictions declared date damage description repair estimate fraud review"
+    excluded = (MECHANICAL_CLAUSES | COLLISION_CLAUSES) - required
     if consistency.status == "ambiguous":
         terms += " evidence requirement missing evidence description human review"
     narrative = facts.get("ev-form-description")
