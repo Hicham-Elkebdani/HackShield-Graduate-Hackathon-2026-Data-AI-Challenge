@@ -7,7 +7,8 @@ import statistics
 from pathlib import Path
 from time import perf_counter
 
-from .pipeline import ROOT, clauses, process_claim, synthetic_cases, validate_citations
+from .arbiter import validate_citations
+from .pipeline import ROOT, process_claim, synthetic_cases
 
 
 def evaluate(output_dir: Path) -> dict:
@@ -21,7 +22,7 @@ def evaluate(output_dir: Path) -> dict:
         elapsed.append((perf_counter() - start) * 1000)
         decision = result.decision
         truth = expected[claim["claim_id"]]
-        validate_citations(decision, result.evidence_store, clauses())
+        validate_citations(decision, result.evidence_store)
         cases.append({
             "claim_id": claim["claim_id"], "expected_decision": truth["coverage_decision"],
             "actual_decision": decision.decision, "expected_route": truth["route"], "actual_route": decision.route,

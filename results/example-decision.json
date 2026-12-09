@@ -8,6 +8,9 @@
   "citations": [
     "ev-form-date",
     "ev-form-type",
+    "ev-policy-coverage",
+    "ev-policy-dates",
+    "ev-form-description",
     "ev-doc-amount-1",
     "ev-policy-deductible",
     "C-01",

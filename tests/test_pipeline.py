@@ -1,9 +1,11 @@
 import copy
+from pathlib import Path
 
 import pytest
 
+from vericlaim.arbiter import arbitrate, validate_citations
 from vericlaim.models import EvidenceStore
-from vericlaim.pipeline import arbitrate, clauses, process_claim, synthetic_cases, validate_citations
+from vericlaim.pipeline import process_claim, synthetic_cases
 
 
 @pytest.mark.parametrize(
@@ -21,7 +23,12 @@ def test_supplied_cases(index, decision, route, required_clauses):
     assert result.decision.decision == decision
     assert result.decision.route == route
     assert required_clauses <= set(result.decision.citations)
-    validate_citations(result.decision, result.evidence_store, clauses())
+    clause_ids = {
+        item.attributes.get("clause_id") for item in result.evidence_store.evidences
+        if item.source_type == "contract"
+    }
+    assert required_clauses <= clause_ids
+    validate_citations(result.decision, result.evidence_store)
     if index == 0:
         assert result.decision.eligible_amount_eur == 1550
     if index == 3:
@@ -133,7 +140,16 @@ def test_invalid_citation_is_rejected():
     decision = result.decision.model_copy(deep=True)
     decision.citations.append("ev-invented")
     with pytest.raises(ValueError, match="citation_invalid"):
-        validate_citations(decision, result.evidence_store, clauses())
+        validate_citations(decision, result.evidence_store)
+
+
+def test_arbiter_rejects_clause_missing_from_evidence_store():
+    claim, policy = synthetic_cases()[0]
+    store = process_claim(claim, policy).evidence_store
+    store.evidences = [item for item in store.evidences if item.evidence_id != "ev-contract-c-01"]
+
+    with pytest.raises(ValueError, match="citation_invalid: .*C-01"):
+        arbitrate(store)
 
 
 def test_invalid_evidence_schema_is_rejected():
@@ -144,10 +160,22 @@ def test_invalid_evidence_schema_is_rejected():
         EvidenceStore.model_validate(data)
 
 
-def test_arbiter_only_needs_evidence_store(monkeypatch):
-    claim, policy = synthetic_cases()[0]
-    result = process_claim(claim, policy)
+def test_arbiter_only_needs_evidence_store(tmp_path, monkeypatch):
     import vericlaim.pipeline as pipeline
-    monkeypatch.setattr(pipeline, "resolve_attachment", lambda _: (_ for _ in ()).throw(AssertionError("raw file access")))
-    decision = arbitrate(result.evidence_store, clauses())
-    assert decision.decision == "covered"
+
+    claim, policy = synthetic_cases()[0]
+    claim["attachments"] = ["estimate.txt"]
+    documents = tmp_path / "synthetic-dataset"
+    documents.mkdir()
+    receipt = documents / "estimate.txt"
+    receipt.write_text("Montant total TTC: 1850 EUR\nDate du devis: 2026-11-18")
+    monkeypatch.setattr(pipeline, "DATA", tmp_path)
+    result = process_claim(claim, policy)
+    snapshot = EvidenceStore.model_validate_json(result.evidence_store.model_dump_json())
+    receipt.unlink()
+
+    def reject_file_access(*args, **kwargs):
+        raise AssertionError("arbitration must not open the contract or raw documents")
+
+    monkeypatch.setattr(Path, "open", reject_file_access)
+    assert arbitrate(snapshot) == result.decision

@@ -2,7 +2,7 @@
 
 ## Prototype de l'équipe
 
-Ce fork contient une chaîne de décision automobile exécutable. Elle fonctionne sans clé API, Supabase ni modèle de vision sur les quatre dossiers synthétiques fournis. Le formulaire JSON et le devis TXT/PDF alimentent un EvidenceStore typé ; l'arbitre ne lit que ces preuves, vérifie les citations et oriente les dossiers incomplets ou contradictoires vers un humain.
+Ce fork contient une chaîne de décision automobile exécutable. Elle fonctionne sans clé API, Supabase ni modèle de vision sur les quatre dossiers synthétiques fournis. Le coordinateur valide le dossier et classe les pièces par format. Le formulaire JSON, le devis TXT/PDF et le raisonneur contrat alimentent l'EvidenceStore. Les contrôles de fraude et de cohérence y ajoutent leurs conclusions. L'arbitre reçoit uniquement ce store et y vérifie toutes les citations.
 
 ### Installation rapide sur Windows
 
@@ -55,7 +55,10 @@ Le PDF est créé dans `output/pdf/`. Tant que `report/team.json` n'est pas remp
 
 ```text
 vericlaim/models.py      Schémas d'entrée, de preuves et de décision
-vericlaim/pipeline.py    Extraction, cohérence, fraude et arbitrage
+vericlaim/pipeline.py    Coordinateur et extraction formulaire/TXT/PDF
+vericlaim/contract.py    Sélection des clauses du contrat synthétique
+vericlaim/checks.py      Signaux de fraude et audit de cohérence
+vericlaim/arbiter.py     Décision et validation des citations depuis l'EvidenceStore
 vericlaim/vision.py      Détecteur de dommages facultatif
 vericlaim/api.py         API FastAPI et dépôt de pièces
 vericlaim/cli.py         Démonstration et mesures

@@ -60,6 +60,7 @@ class EvidenceStore(BaseModel):
     evidences: list[Evidence]
     fraud: Fraud
     consistency: Consistency
+    errors: list[str] = Field(default_factory=list)
 
 
 class FraudSignal(BaseModel):

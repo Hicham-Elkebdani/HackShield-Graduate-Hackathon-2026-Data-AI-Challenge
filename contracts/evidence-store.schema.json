@@ -29,6 +29,7 @@
         "signals": { "type": "array", "items": { "type": "string" } }
       }
     },
+    "errors": { "type": "array", "items": { "type": "string" } },
     "consistency": {
       "type": "object",
       "required": ["status", "issues"],

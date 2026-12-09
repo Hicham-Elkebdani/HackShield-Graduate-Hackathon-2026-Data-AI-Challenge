@@ -6,23 +6,18 @@ import re
 from datetime import date as calendar_date
 from pathlib import Path
 
+from .arbiter import arbitrate
 from .checks import audit_consistency, detect_fraud_signals
-from .models import ClaimInput, ClaimResult, Decision, Evidence, EvidenceStore, Fraud, FraudSignal, Policy
+from .contract import select_contract_evidence
+from .models import ClaimInput, ClaimResult, Evidence, EvidenceStore, Fraud, Policy
 from .vision import photo_evidence
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-CONTRACT = DATA / "synthetic-dataset" / "contracts" / "auto-policy-synthetic.md"
 AMOUNT = re.compile(r"Montant\s+total\s+TTC\s*:\s*([\d\s.,]+)\s*EUR", re.IGNORECASE)
 DATE = re.compile(r"Date\s+du\s+devis\s*:\s*(\d{4}-\d{2}-\d{2})", re.IGNORECASE)
 ZONE = re.compile(r"Zone\s*:\s*(.+)", re.IGNORECASE)
-
-
-def clauses() -> dict[str, str]:
-    text = CONTRACT.read_text(encoding="utf-8")
-    parts = re.split(r"(?=^## Clause C-\d+)", text, flags=re.MULTILINE)
-    return {match.group(1): part.strip() for part in parts if (match := re.search(r"^## Clause (C-\d+)", part))}
 
 
 def evidence(eid: str, kind: str, ref: str, statement: str, **attrs) -> Evidence:
@@ -72,66 +67,6 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
     return result, errors
 
 
-def validate_citations(decision: Decision, store: EvidenceStore, contract_clauses: dict[str, str]) -> None:
-    allowed = {ev.evidence_id for ev in store.evidences} | set(contract_clauses)
-    missing = set(decision.citations) - allowed
-    if missing:
-        raise ValueError(f"citation_invalid: {sorted(missing)}")
-    for signal in decision.fraud_signals:
-        missing_signal = set(signal.evidence_ids) - {ev.evidence_id for ev in store.evidences}
-        if missing_signal:
-            raise ValueError(f"citation_invalid: fraud signal {sorted(missing_signal)}")
-
-
-def arbitrate(store: EvidenceStore, contract_clauses: dict[str, str]) -> Decision:
-    """Blind arbiter: no raw claim, document, image, or filesystem access."""
-    values = {ev.evidence_id: ev.attributes for ev in store.evidences}
-    claim_id = store.claim_id
-    date = values.get("ev-form-date", {}).get("incident_date")
-    incident_type = values.get("ev-form-type", {}).get("incident_type")
-    coverage = values.get("ev-policy-coverage", {}).get("coverage", [])
-    start = values.get("ev-policy-dates", {}).get("effective_from")
-    end = values.get("ev-policy-dates", {}).get("effective_to")
-    deductible = values.get("ev-policy-deductible", {}).get("deductible_eur", 0)
-    estimate_ev = next((ev for ev in store.evidences if "amount_eur" in ev.attributes and ev.evidence_id.startswith("ev-doc-")), None)
-    common = ["ev-form-date", "ev-form-type", "ev-policy-coverage", "ev-policy-dates"]
-    if store.consistency.status == "ambiguous":
-        d = Decision(claim_id=claim_id, decision="undetermined", route="human_review", fraud_score=store.fraud.score,
-                     fraud_signals=[], citations=["ev-form-type", "ev-form-description", "C-03"], confidence=0.5,
-                     needs_human_review=True, explanation="Éléments du dossier insuffisants ou illisibles ; revue humaine requise (C-03).")
-    elif incident_type == "mechanical_failure":
-        d = Decision(claim_id=claim_id, decision="not_covered", route="automatic", fraud_score=store.fraud.score,
-                     fraud_signals=[], citations=["ev-form-type", "ev-policy-coverage", "C-02"], confidence=0.95,
-                     needs_human_review=False, explanation="Panne mécanique sans collision : exclusion C-02.")
-    elif date and start and end and not start <= date <= end:
-        d = Decision(claim_id=claim_id, decision="not_covered", route="automatic", fraud_score=store.fraud.score,
-                     fraud_signals=[], citations=["ev-form-date", "ev-policy-dates", "C-01"], confidence=0.95,
-                     needs_human_review=False, explanation="Incident hors période de validité de la police (C-01).")
-    elif incident_type != "collision" or "collision_damage" not in coverage:
-        d = Decision(claim_id=claim_id, decision="undetermined", route="human_review", fraud_score=store.fraud.score,
-                     fraud_signals=[], citations=["ev-form-type", "ev-policy-coverage", "C-01"], confidence=0.45,
-                     needs_human_review=True, explanation="Garantie ou type d'incident à vérifier manuellement.")
-    elif store.fraud.score >= 0.6 or store.consistency.status == "inconsistent":
-        signals = [FraudSignal.model_validate(x) for x in values.get("ev-risk-summary", {}).get("signals", [])]
-        cited = common + ["C-01", "C-04"] + [eid for s in signals for eid in s.evidence_ids]
-        d = Decision(claim_id=claim_id, decision="undetermined", route="fraud_review", fraud_score=store.fraud.score,
-                     fraud_signals=signals, citations=list(dict.fromkeys(cited)), confidence=0.6,
-                     needs_human_review=True, explanation="Contradictions matérielles relevées ; revue fraude requise, sans conclusion de fraude.")
-    elif estimate_ev is None:
-        d = Decision(claim_id=claim_id, decision="undetermined", route="human_review", fraud_score=store.fraud.score,
-                     fraud_signals=[], citations=["ev-form-type", "C-03"], confidence=0.5,
-                     needs_human_review=True, explanation="Preuve de réparation insuffisante ; revue humaine requise (C-03).")
-    else:
-        amount = max(0.0, round(float(estimate_ev.attributes["amount_eur"]) - float(deductible), 2))
-        d = Decision(claim_id=claim_id, decision="covered", route="automatic", fraud_score=store.fraud.score,
-                     fraud_signals=[], eligible_amount_eur=amount,
-                     citations=["ev-form-date", "ev-form-type", estimate_ev.evidence_id, "ev-policy-deductible", "C-01", "C-05"],
-                     confidence=0.95, needs_human_review=False,
-                     explanation=f"Collision couverte (C-01). Devis {estimate_ev.attributes['amount_eur']:.2f} EUR moins franchise {deductible:.2f} EUR (C-05).")
-    validate_citations(d, store, contract_clauses)
-    return d
-
-
 def process_claim(claim_data: dict, policy_data: dict) -> ClaimResult:
     claim = ClaimInput.model_validate(claim_data)
     policy = Policy.model_validate(policy_data)
@@ -170,21 +105,19 @@ def process_claim(claim_data: dict, policy_data: dict) -> ClaimResult:
             errors.extend(image_errors)
         # SVG illustrations contain textual labels and are never used as visual predictions.
 
+    evidences.extend(select_contract_evidence(evidences))
     signals = detect_fraud_signals(evidences)
     score = round(min(1.0, 0.05 + sum(s.weight for s in signals)), 2)
     consistency = audit_consistency(evidences, signals, errors)
     evidences.append(evidence("ev-risk-summary", "form", "derived#fraud-rules-v1", "Signaux calculés à partir des preuves citées.", signals=[s.model_dump() for s in signals]))
-    store = EvidenceStore(claim_id=claim.claim_id, evidences=evidences,
-                          fraud=Fraud(score=score, signals=[s.reason for s in signals]),
-                          consistency=consistency)
-    decision = arbitrate(store, clauses())
-    decision.errors.extend(errors)
-    if errors and decision.route == "automatic":
-        decision = Decision(claim_id=claim.claim_id, decision="undetermined", route="human_review", fraud_score=score,
-                            fraud_signals=signals, citations=["ev-form-type", "C-03"], confidence=0.4,
-                            needs_human_review=True, explanation="Pièce invalide ou extraction incomplète ; revue humaine requise.", errors=errors)
-        validate_citations(decision, store, clauses())
-    return ClaimResult(decision=decision, evidence_store=store)
+    store = EvidenceStore(
+        claim_id=claim.claim_id,
+        evidences=evidences,
+        fraud=Fraud(score=score, signals=[signal.reason for signal in signals]),
+        consistency=consistency,
+        errors=errors,
+    )
+    return ClaimResult(decision=arbitrate(store), evidence_store=store)
 
 
 def synthetic_cases() -> list[tuple[dict, dict]]:
