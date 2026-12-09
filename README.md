@@ -34,10 +34,13 @@ Pour la démonstration, analysez « Déclaration et devis incohérents » (`CLM-
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe -m vericlaim.cli evaluate
+.venv\Scripts\python.exe -m vericlaim.cli evaluate-holdout
 .venv\Scripts\python.exe -m vericlaim.cli demo --claim-id CLM-SYN-003
 ```
 
 L'évaluation écrit `results/evaluation.json` et `results/example-decision.json`. Les quatre cas sont des **cas de développement visibles** : leurs chiffres ne mesurent pas la généralisation. Le score de fraude est une somme de signaux de revue documentés, pas une probabilité calibrée ni une preuve de fraude. La confiance de décision est un indicateur de complétude et de cohérence défini par les règles, pas une probabilité statistique.
+
+Le [jeu d'évaluation séparé](data/evaluation/cases.json) comprend 24 dossiers inédits, avec des décisions, routes et clauses attendues fixées avant la première exécution. Le rapport [evaluation-holdout.json](results/evaluation-holdout.json) détaille les erreurs et distingue le seuil de score à 0,60 du routage réel en revue fraude. Les mesures couvrent le moteur local, de la validation à la sérialisation JSON, avec des devis TXT et PDF. La latence de l'interface, de Groq et de YOLO est hors de ce périmètre. Les cas sont synthétiques et les résultats ne mesurent pas les performances sur de vrais dossiers clients.
 
 ### Activer la synthèse contractuelle avec Groq
 

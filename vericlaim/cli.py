@@ -8,6 +8,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .arbiter import validate_citations
+from .evaluation import evaluate_holdout
 from .pipeline import ROOT, process_claim, synthetic_cases
 
 
@@ -95,13 +96,15 @@ def evaluate(output_dir: Path) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="VeriClaim synthetic case runner")
-    parser.add_argument("command", choices=["evaluate", "demo"])
+    parser.add_argument("command", choices=["evaluate", "evaluate-holdout", "demo"])
     parser.add_argument("--claim-id", default="CLM-SYN-001")
     parser.add_argument("--output", type=Path, default=ROOT / "results")
     args = parser.parse_args()
     if args.command == "evaluate":
         report = evaluate(args.output)
         print(json.dumps(report["metrics"], indent=2))
+    elif args.command == "evaluate-holdout":
+        print(json.dumps(evaluate_holdout(args.output)["metrics"], indent=2))
     else:
         for claim, policy in synthetic_cases():
             if claim["claim_id"] == args.claim_id:
