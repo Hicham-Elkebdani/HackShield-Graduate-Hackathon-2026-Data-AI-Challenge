@@ -2,12 +2,13 @@
 
 import json
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle
+from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Table, TableStyle
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,15 +16,17 @@ REPORT = ROOT / "output" / "pdf" / "vericlaim_hackshield_report.pdf"
 
 
 def build():
-    result_path = ROOT / "results" / "evaluation.json"
-    if not result_path.is_file():
-        raise FileNotFoundError("Exécuter d'abord : python -m vericlaim.cli evaluate")
-    evaluation = json.loads(result_path.read_text(encoding="utf-8"))
+    results = ROOT / "results"
+    evaluation = json.loads((results / "evaluation.json").read_text(encoding="utf-8"))
+    holdout = json.loads((results / "evaluation-holdout.json").read_text(encoding="utf-8"))
+    vision = json.loads((results / "vision.json").read_text(encoding="utf-8"))
     team_path = ROOT / "report" / "team.json"
     if not team_path.is_file():
         team_path = ROOT / "report" / "team.example.json"
     team = json.loads(team_path.read_text(encoding="utf-8"))
     metrics = evaluation["metrics"]
+    measured = holdout["metrics"]
+    vision_metrics = vision["test_metrics"]
 
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name="ReportTitle", parent=styles["Title"], fontName="Helvetica-Bold", fontSize=22,
@@ -32,6 +35,8 @@ def build():
                               leading=15, textColor=colors.HexColor("#0B5268"), spaceBefore=15, spaceAfter=7))
     styles.add(ParagraphStyle(name="TableHeader", parent=styles["BodyText"], fontName="Helvetica-Bold", fontSize=9,
                               leading=12, textColor=colors.white))
+    styles.add(ParagraphStyle(name="Caption", parent=styles["BodyText"], fontSize=8.5,
+                              leading=12, textColor=colors.HexColor("#435865"), spaceBefore=6))
     styles["BodyText"].leading = 15
     styles["BodyText"].spaceAfter = 7
     normal = styles["BodyText"]
@@ -60,40 +65,75 @@ def build():
         ]))
         story.append(item)
 
-    story.append(Paragraph("VeriClaim - rapport HackShield E2", styles["ReportTitle"]))
-    p("Prototype de traitement traçable de sinistres automobiles. Rapport généré à partir des résultats mesurés dans <b>results/evaluation.json</b>.")
+    story.append(Paragraph("VeriClaim - HackShield E2", styles["ReportTitle"]))
+    p("Prototype d'analyse des sinistres automobiles. VeriClaim confronte la déclaration et les justificatifs à la police applicable, puis affiche la décision, les pièces citées et les vérifications à effectuer par un gestionnaire.")
     heading("Équipe")
-    table([["Nom d'équipe", "Membre", "E-mail"]] + [[team["team_name"], x["name"], x["email"]] for x in team["members"]], [5.2*cm, 5.4*cm, 6.1*cm])
+    table([["Nom d'équipe", "Membre", "E-mail"]] + [
+        [escape(team["team_name"]), escape(member["name"]), escape(member["email"])] for member in team["members"]
+    ], [4.0*cm, 5.2*cm, 7.2*cm])
     if team_path.name.endswith("example.json"):
-        p("<b>À compléter avant soumission :</b> créer report/team.json avec le nom enregistré de l'équipe et les membres/e-mails autorisés, puis régénérer ce PDF.")
+        p("Compléter report/team.json avec les coordonnées de l'équipe avant de régénérer le PDF.")
     heading("1. Projet et architecture")
-    p("VeriClaim reçoit une déclaration automobile et une police, vérifie les pièces, extrait les champs du formulaire et du devis TXT/PDF, puis produit un EvidenceStore typé. Un coordinateur Python enchaîne les modules. L'arbitre ne lit que les preuves structurées ; les citations absentes sont rejetées. Les dossiers incomplets ou contradictoires sont orientés vers une revue humaine.")
-    p("Flux : validation > extraction formulaire/document > EvidenceStore > clauses C-01 à C-05 > fraude et cohérence > arbitrage > résultat JSON et interface. FastAPI expose l'API ; Next.js présente la décision, ses preuves et ses limites.")
-    heading("2. Données, modèles et technologies")
-    p("Données utilisées pour les chiffres ci-dessous : quatre dossiers et polices synthétiques fournis dans data/synthetic-dataset/, avec le devis TXT de data/sample-claim/. Les SVG sont des illustrations contenant des libellés ; ils ne servent pas à mesurer la vision.")
-    p("Technologies : Python, Pydantic, FastAPI, pypdf, pytest, Next.js, TypeScript, Tailwind CSS. Recherche contractuelle par identifiant de clause. Score de fraude par règles explicites : écart de montant et devis antérieur à l'incident. Il s'agit d'un signal de revue, pas d'une probabilité calibrée.")
-    p("VehiDE est prévu pour entraîner et évaluer un détecteur de zones de dommage avec le notebook Colab fourni. Aucun poids entraîné ni métrique VehiDE ne sont inclus dans ces résultats tant que le notebook n'a pas été exécuté.")
-    heading("3. Modifications apportées au kit de départ")
-    p("Ajout du moteur de décision, des schémas de preuve, de l'API de dépôt de dossier, d'un adaptateur de vision facultatif, de l'interface, des tests, du banc de mesures, des scripts PowerShell et d'une migration Supabase facultative.")
-    heading("4. Protocole expérimental")
-    p("Les quatre cas visibles du kit sont exécutés sans réglage par cas. Les décisions, routes et clauses sont comparées aux étiquettes fournies. Quatre perturbations dérivées d'un cas visible vérifient l'absence de document, un fichier absent, un écart de montant et une date hors contrat. Ce protocole ne constitue pas un test indépendant de généralisation.")
-    table([["Cas", "Décision", "Route", "Clauses requises"]] + [[x["claim_id"], x["actual_decision"], x["actual_route"], "oui" if x["required_clauses_present"] else "non"] for x in evaluation["cases"]], [3.2*cm, 3.7*cm, 4.4*cm, 5.4*cm])
-    heading("5. Résultats mesurés")
-    table([["Mesure", "Résultat", "Portée"]]
-          + [["Exactitude décision", f"{metrics['decision_accuracy']:.0%}", "4 cas visibles"],
-             ["Exactitude routage", f"{metrics['route_accuracy']:.0%}", "4 cas visibles"],
-             ["Taux de revue humaine", f"{metrics['human_review_rate']:.0%}", "4 cas visibles"],
-             ["Citations invalides", f"{metrics['invalid_citation_rate']:.0%}", "Vérification automatique"],
-             ["Fraude - précision/rappel/F1", f"{metrics['fraud_high_risk_precision']:.2f} / {metrics['fraud_high_risk_recall']:.2f} / {metrics['fraud_high_risk_f1']:.2f}", "Un seul cas positif"],
-             ["Latence moyenne / p95", f"{metrics['latency_ms_mean']:.1f} / {metrics['latency_ms_p95']:.1f} ms", "Exécution locale, 4 cas"],
-             ["Coût API par dossier", "0 EUR", "Mode déterministe local"]], [5.0*cm, 5.7*cm, 6.0*cm])
-    p("Matrice fraude haut risque : TP={tp}, FP={fp}, FN={fn}, TN={tn}. Ces chiffres ne permettent pas d'estimer la performance réelle : un seul dossier est étiqueté haut risque.".format(**metrics["fraud_confusion"]))
-    heading("6. Exemples, erreurs et faux positifs")
-    p("Correct : CLM-SYN-001 est couvert avec C-01/C-05 et 1 550 EUR éligibles après une franchise de 300 EUR. CLM-SYN-003 est envoyé en revue fraude : 9 800 EUR déclarés contre 1 850 EUR au devis, daté avant l'incident. Aucune fraude n'est affirmée automatiquement.")
-    p("Cas dégradés : une pièce manquante ou illisible conduit à une revue humaine ; une citation inventée est rejetée. Aucun faux positif de fraude n'apparaît dans les quatre cas visibles, mais l'échantillon est insuffisant pour conclure sur ce risque.")
-    heading("7. Limites, défis et suites")
-    p("La détection visuelle sur de vraies photos reste à mesurer après entraînement VehiDE. Les PDF scannés nécessitent un OCR. Le score de fraude n'est pas calibré et n'utilise pas d'historique. Les contrats synthétiques ne représentent pas la complexité des polices réelles. Le coût d'entraînement Colab et l'effort humain ne sont pas inclus dans le coût API nul.")
-    p("Prochaines étapes : jeu de test indépendant plus large, revue manuelle des citations, seuils calibrés sur des labels de fraude, validation de photos réelles, OCR et mesure répétée de la latence sur matériel décrit.")
+    p("Next.js transmet le dossier à FastAPI. Le coordinateur valide les entrées avec Pydantic. pypdf extrait le texte du devis et peut préremplir la déclaration. Le PDF de déclaration est relu au dépôt pour tracer chaque valeur confirmée ou corrigée. YOLO détecte les zones de dommage sur les photos lorsqu'il est configuré.")
+    p("Les règles de cohérence comparent dates, montants, devis concurrents et récit. BM25 recherche les clauses du contrat Markdown. L'arbitre reçoit uniquement l'EvidenceStore validé et vérifie les références de ses citations. Une synthèse Groq facultative reformule les clauses déjà citées après la décision. Si Groq échoue, le résultat local reste disponible.")
+    heading("2. Données et modifications du kit")
+    table([
+        ["Source", "Utilisation"],
+        ["Kit HackShield E2", "Quatre dossiers synthétiques, polices et clauses C-01 à C-05. Comparaison aux décisions et citations attendues."],
+        ["24 scénarios écrits pour VeriClaim", "Jeu distinct, avec devis texte et PDF, dossiers complets, exclusions et cas de revue. Étiquettes définies avant l'exécution."],
+        ["VehiDE via Kaggle", "Apprentissage et test du détecteur de zones de dommage. Deux photos synthétiques distinctes illustrent les sorties dans l'interface."],
+    ], [5.4*cm, 11.0*cm])
+    p("Le fork ajoute le moteur Python, l'API, le parcours de saisie et d'import, les citations consultables, la file de revue locale, le notebook Colab, les tests, l'évaluation, les scripts PowerShell et une migration Supabase facultative.")
+
+    story.append(PageBreak())
+    heading("3. Protocole et résultats")
+    p("Les quatre dossiers visibles servent à vérifier le parcours fourni. Quatre perturbations dérivées testent une pièce absente, un fichier manquant, un montant contradictoire et une date hors police. Les 24 dossiers distincts testent les décisions, le routage, la franchise, les citations et 72 champs de devis.")
+    p("<b>Cas fournis.</b> CLM-SYN-001 est couvert, CLM-SYN-002 est orienté en revue humaine pour pièce manquante, CLM-SYN-003 en revue fraude et CLM-SYN-004 est exclu pour panne mécanique.")
+    table([
+        ["Indicateur", "4 cas fournis", "24 cas distincts"],
+        ["Décisions exactes", f"{metrics['decision_accuracy']:.0%}", f"{measured['decision_accuracy']:.1%}"],
+        ["Routages exacts", f"{metrics['route_accuracy']:.0%}", f"{measured['route_accuracy']:.1%}"],
+        ["Orientation vers une revue", f"{metrics['human_review_rate']:.0%}", f"{measured['human_review_rate']:.0%}"],
+        ["Dossiers avec toutes les clauses attendues", f"{metrics['required_clause_recall']:.0%}", f"{measured['required_clauses_recall']:.1%}"],
+        ["Champs de devis extraits à l'identique", "Non mesuré", f"{measured['estimate_field_exact_match']:.0%}"],
+        ["Latence locale moyenne / p95", f"{metrics['latency_ms_mean']:.1f} / {metrics['latency_ms_p95']:.1f} ms",
+         f"{measured['latency_ms_mean']:.1f} / {measured['latency_ms_p95']:.1f} ms"],
+    ], [8.0*cm, 4.2*cm, 4.2*cm])
+    p("Aucune citation inexistante relevée. L'évaluation des clauses compare les identifiants attendus, avec vérification manuelle des exemples de soutenance. Latence du moteur local jusqu'au JSON, sur Windows, Intel Core i5-8250U. Le coût API du parcours mesuré est de 0 EUR. Navigateur, réseau, Groq, entraînement et effort humain sont hors de ce chiffrage.")
+    heading("4. Revue fraude et analyse des erreurs")
+    rows = [["Règle de mesure", "VP / FP / FN / VN", "Précision / rappel / F1"]]
+    for label, key in [("Score ≥ 0,60", "fraud_at_0_60"), ("Routage réel en revue fraude", "fraud_review_route")]:
+        fraud = measured[key]
+        rows.append([label, "{tp} / {fp} / {fn} / {tn}".format(**fraud),
+                     "{precision:.0%} / {recall:.0%} / {f1:.0%}".format(**fraud)])
+    table(rows, [7.3*cm, 4.1*cm, 5.0*cm])
+    p("<b>Décision correcte.</b> CLM-SYN-001 est couvert avec les clauses C-01 et C-05. Le devis de 1 850 EUR donne 1 550 EUR éligibles après franchise. CLM-SYN-003 part en revue fraude pour vérifier le montant et la date du devis.")
+    p("<b>Erreurs observées.</b> EVAL-023 contient un devis révisé explicite et EVAL-024 une remise annoncée. Les règles déclenchent deux fausses alertes de revue fraude. Elles traitent l'écart de montant sans interpréter ces justifications. Les étiquettes mesurent le besoin de revue et le score n'est pas une probabilité de fraude.")
+
+    story.append(PageBreak())
+    heading("5. Vision et limites du prototype")
+    p("YOLO a été entraîné dans Colab sur VehiDE pour une classe de dommage. Les mesures ci-dessous proviennent du split de test déclaré dans l'export du modèle. Le journal exporté s'arrête à l'époque 30.")
+    table([
+        ["mAP@0,50", "mAP@0,50:0,95", "Précision", "Rappel"],
+        [f"{vision_metrics['map50']:.1%}", f"{vision_metrics['map50_95']:.1%}",
+         f"{vision_metrics['precision']:.1%}", f"{vision_metrics['recall']:.1%}"],
+    ], [4.1*cm] * 4)
+    heading("Deux photos synthétiques pour la démonstration")
+    images = []
+    for photo in vision["examples"]["photos"]:
+        picture = Image(str(ROOT / photo["file"]), width=7.9*cm, height=5.3*cm, kind="proportional")
+        images.append(picture)
+    story.append(Table([images], colWidths=[8.2*cm] * 2, hAlign="LEFT"))
+    table([
+        ["Portière enfoncée", "Rayure fine"],
+        [f"Une zone détectée, confiance {vision['examples']['photos'][0]['confidence']:.0%}.",
+         "Dommage visible non détecté au seuil de 25 %."],
+    ], [8.2*cm] * 2)
+    story.append(Paragraph("Images générées pour la démo et vérifiées visuellement. Ces deux exemples sont distincts du test VehiDE.", styles["Caption"]))
+    heading("6. Défis, limites et suites")
+    p("Le rappel visuel est faible. Les photos apportent une preuve complémentaire et une détection vide ne permet pas d'écarter un dommage. Le texte sélectionnable conditionne l'import PDF. Les scans nécessitent une étape OCR. Le corpus synthétique couvre un nombre restreint de clauses et de formulations.")
+    p("La file de revue conserve dans le navigateur les actions à effectuer, le statut et le motif saisi. Une utilisation partagée demanderait des comptes, des droits d'accès et une conservation côté serveur. Les prochaines mesures devront inclure des devis révisés, plusieurs formats de documents et un test sur des données autorisées représentatives.")
+    p("Sources et reproduction dans le dépôt. Consulter data/synthetic-dataset, data/evaluation, results/evaluation.json, results/evaluation-holdout.json, results/vision.json et docs/DEMO.md.")
 
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     document = SimpleDocTemplate(str(REPORT), pagesize=(21*cm, 29.7*cm), rightMargin=2*cm, leftMargin=2*cm,
@@ -103,7 +143,7 @@ def build():
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(colors.HexColor("#607783"))
-        canvas.drawString(2*cm, 1*cm, "VeriClaim - HackShield E2 - prototype de recherche")
+        canvas.drawString(2*cm, 1*cm, "VeriClaim - HackShield E2")
         canvas.drawRightString(19*cm, 1*cm, f"Page {doc.page}")
         canvas.restoreState()
 

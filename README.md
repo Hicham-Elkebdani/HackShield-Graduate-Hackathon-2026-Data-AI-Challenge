@@ -71,7 +71,7 @@ La migration optionnelle est dans `supabase/migrations/202612090001_initial_sche
 Le rapport est généré à partir des résultats réels :
 
 ```powershell
-Copy-Item report\team.example.json report\team.json
+if (-not (Test-Path report\team.json)) { Copy-Item report\team.example.json report\team.json }
 # Renseigner le nom d'équipe enregistré, les membres et leurs e-mails dans report/team.json.
 .venv\Scripts\python.exe scripts\build_report.py
 ```
