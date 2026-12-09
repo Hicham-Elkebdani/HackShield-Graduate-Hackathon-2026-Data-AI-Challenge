@@ -1,0 +1,110 @@
+{
+  "protocol": "Four supplied development cases; not a hidden test set. Perturbations reuse a development case.",
+  "sample_size": 4,
+  "cases": [
+    {
+      "claim_id": "CLM-SYN-001",
+      "expected_decision": "covered",
+      "actual_decision": "covered",
+      "expected_route": "automatic",
+      "actual_route": "automatic",
+      "decision_correct": true,
+      "route_correct": true,
+      "required_clauses_present": true,
+      "citations_valid": true,
+      "fraud_score": 0.05
+    },
+    {
+      "claim_id": "CLM-SYN-002",
+      "expected_decision": "undetermined",
+      "actual_decision": "undetermined",
+      "expected_route": "human_review",
+      "actual_route": "human_review",
+      "decision_correct": true,
+      "route_correct": true,
+      "required_clauses_present": true,
+      "citations_valid": true,
+      "fraud_score": 0.05
+    },
+    {
+      "claim_id": "CLM-SYN-003",
+      "expected_decision": "undetermined",
+      "actual_decision": "undetermined",
+      "expected_route": "fraud_review",
+      "actual_route": "fraud_review",
+      "decision_correct": true,
+      "route_correct": true,
+      "required_clauses_present": true,
+      "citations_valid": true,
+      "fraud_score": 0.85
+    },
+    {
+      "claim_id": "CLM-SYN-004",
+      "expected_decision": "not_covered",
+      "actual_decision": "not_covered",
+      "expected_route": "automatic",
+      "actual_route": "automatic",
+      "decision_correct": true,
+      "route_correct": true,
+      "required_clauses_present": true,
+      "citations_valid": true,
+      "fraud_score": 0.05
+    }
+  ],
+  "perturbations": [
+    {
+      "name": "missing_document",
+      "route": "human_review",
+      "expected_route": "human_review",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "name": "missing_file",
+      "route": "human_review",
+      "expected_route": "human_review",
+      "passed": true,
+      "errors": [
+        "invalid_input: missing attachment missing.pdf"
+      ]
+    },
+    {
+      "name": "amount_mismatch",
+      "route": "fraud_review",
+      "expected_route": "fraud_review",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "name": "out_of_policy_date",
+      "route": "automatic",
+      "expected_route": "automatic",
+      "passed": true,
+      "errors": []
+    }
+  ],
+  "metrics": {
+    "decision_accuracy": 1.0,
+    "route_accuracy": 1.0,
+    "human_review_rate": 0.5,
+    "required_clause_recall": 1.0,
+    "invalid_citation_rate": 0.0,
+    "fraud_high_risk_precision": 1.0,
+    "fraud_high_risk_recall": 1.0,
+    "fraud_high_risk_f1": 1.0,
+    "fraud_confusion": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 3
+    },
+    "latency_ms_mean": 3.416,
+    "latency_ms_p95": 4.588,
+    "api_cost_eur_per_claim": 0.0
+  },
+  "limitations": [
+    "Metrics on four visible development cases cannot estimate generalization.",
+    "No real-photo vision model is installed or evaluated in this run.",
+    "The fraud score is a rule-based review signal, not a calibrated probability."
+  ]
+}
