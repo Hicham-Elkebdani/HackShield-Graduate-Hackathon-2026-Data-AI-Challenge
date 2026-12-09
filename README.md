@@ -21,7 +21,9 @@ npm ci
 npm run dev
 ```
 
-L'interface est disponible sur `http://127.0.0.1:3000`. Choisissez l'un des quatre cas fournis ou créez un « Nouveau dossier ». Vous pouvez saisir la déclaration à l'écran ou importer un PDF pour préremplir les champs. Relisez et complétez le formulaire avant de lancer l'analyse.
+L'interface est disponible sur `http://127.0.0.1:3000`. Elle s'ouvre sur l'inspection de VC-027, un dossier de démonstration précalculé avec une photo synthétique. Les trois miniatures permettent de voir la même pièce à différentes échelles. « Comparer les pièces » rapproche la photo, la déclaration et le devis avec leurs sources.
+
+Ouvrez le menu « VeriClaim » pour choisir l'un des quatre cas fournis ou créer un « Nouveau dossier ». Vous pouvez saisir la déclaration à l'écran ou importer un PDF pour préremplir les champs. Relisez et complétez le formulaire avant de lancer l'analyse. L'inspection affiche ensuite les pièces et les scores du dossier traité par l'API.
 
 Le PDF de déclaration doit contenir du texte sélectionnable et faire au plus 10 Mo et 20 pages. Placez les champs sous des libellés comme `Date de l’incident : 18/11/2026`, `Type de sinistre : Collision`, `Montant déclaré : 1 850,50 €` et `Description de l’incident : Choc latéral au stationnement.` Pour un scan sans texte, utilisez la saisie manuelle.
 

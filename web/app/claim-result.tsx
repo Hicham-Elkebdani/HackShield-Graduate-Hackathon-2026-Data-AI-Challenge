@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { ClaimPhotos } from "./claim-photos";
 import { reviewTasks } from "./claim-review";
 
 export type Evidence = {
@@ -45,7 +44,7 @@ export type ClaimResult = {
   } | null;
 };
 
-const verdicts = {
+export const verdicts = {
   covered: { label: "Couvert", tone: "positive" },
   not_covered: { label: "Non couvert", tone: "neutral" },
   undetermined: { label: "À examiner", tone: "review" },
@@ -101,7 +100,7 @@ function clauseId(evidence: Evidence) {
   return typeof id === "string" ? id : undefined;
 }
 
-function evidenceTitle(evidence: Evidence) {
+export function evidenceTitle(evidence: Evidence) {
   const id = clauseId(evidence);
   if (id) {
     const title = clauseTitles[id] ?? String(evidence.attributes.title ?? id);
@@ -114,7 +113,7 @@ function evidenceTitle(evidence: Evidence) {
   return sourceLabels[evidence.source_type];
 }
 
-function comparableValue(evidence: Evidence) {
+export function comparableValue(evidence: Evidence) {
   const amount = evidence.attributes.amount_eur;
   if (typeof amount === "number") return currency.format(amount);
   const date = evidence.attributes.incident_date ?? evidence.attributes.estimate_date;
@@ -142,7 +141,7 @@ function Comparison({ label, items }: { label: string; items: Evidence[] }) {
   );
 }
 
-export function ClaimResultView({ result, attachments }: { result: ClaimResult; attachments: File[] }) {
+export function ClaimResultView({ result, onReview }: { result: ClaimResult; onReview: () => void }) {
   const { decision, evidence_store: store, contract_analysis: analysis } = result;
   const byId = new Map(store.evidences.map((item) => [item.evidence_id, item]));
   const references = new Map(byId);
@@ -190,7 +189,7 @@ export function ClaimResultView({ result, attachments }: { result: ClaimResult; 
           <p>{decision.explanation}</p>
           {decision.route !== "automatic" && <div className="decision-next">
             <ul className="review-tasks">{reviewTasks(result).map((task) => <li key={task}>{task}</li>)}</ul>
-            <a className="citation-link" href="#revue">Ouvrir la file de revue</a>
+            <a className="citation-link" href="#revue" onClick={onReview}>Ouvrir la file de revue</a>
           </div>}
         </div>
         <dl className="decision-facts">
@@ -215,8 +214,6 @@ export function ClaimResultView({ result, attachments }: { result: ClaimResult; 
         </ul>}
         {issues.length > 0 && <ul className="issue-list">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
       </article>}
-
-      <ClaimPhotos attachments={attachments} assessments={result.photo_assessments ?? []} evidence={byId} />
 
       <section className="panel result-panel" aria-labelledby="proofs-title">
         <h3 id="proofs-title">Preuves et clauses</h3>

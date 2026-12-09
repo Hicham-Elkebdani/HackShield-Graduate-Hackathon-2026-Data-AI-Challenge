@@ -1,0 +1,273 @@
+{
+  "decision": {
+    "claim_id": "VC-027",
+    "decision": "undetermined",
+    "route": "fraud_review",
+    "fraud_score": 0.85,
+    "fraud_signals": [
+      {
+        "code": "amount_mismatch",
+        "reason": "Au moins un devis diffère de plus de 25 % du montant déclaré.",
+        "weight": 0.45,
+        "evidence_ids": [
+          "ev-form-amount",
+          "ev-doc-amount-1"
+        ]
+      },
+      {
+        "code": "estimate_before_incident",
+        "reason": "Au moins un devis est daté avant l'incident déclaré.",
+        "weight": 0.35,
+        "evidence_ids": [
+          "ev-form-date",
+          "ev-doc-date-1"
+        ]
+      }
+    ],
+    "eligible_amount_eur": null,
+    "citations": [
+      "ev-form-date",
+      "ev-form-type",
+      "ev-policy-coverage",
+      "ev-policy-dates",
+      "C-01",
+      "C-04",
+      "ev-form-amount",
+      "ev-doc-amount-1",
+      "ev-doc-date-1"
+    ],
+    "confidence": 0.6,
+    "needs_human_review": true,
+    "explanation": "Contradictions matérielles relevées ; revue fraude requise, sans conclusion de fraude.",
+    "errors": []
+  },
+  "evidence_store": {
+    "claim_id": "VC-027",
+    "domain": "auto",
+    "evidences": [
+      {
+        "evidence_id": "ev-form-date",
+        "source_type": "form",
+        "source_ref": "claim.json#/incident/date",
+        "claim": "Date déclarée : 2026-11-25.",
+        "confidence": 1.0,
+        "attributes": {
+          "incident_date": "2026-11-25"
+        }
+      },
+      {
+        "evidence_id": "ev-form-type",
+        "source_type": "form",
+        "source_ref": "claim.json#/incident/type",
+        "claim": "Type déclaré : collision.",
+        "confidence": 1.0,
+        "attributes": {
+          "incident_type": "collision"
+        }
+      },
+      {
+        "evidence_id": "ev-form-description",
+        "source_type": "form",
+        "source_ref": "claim.json#/incident/description",
+        "claim": "Major damage reported after an alleged overnight incident.",
+        "confidence": 1.0,
+        "attributes": {
+          "description": "Major damage reported after an alleged overnight incident."
+        }
+      },
+      {
+        "evidence_id": "ev-form-amount",
+        "source_type": "form",
+        "source_ref": "claim.json#/estimated_amount_eur",
+        "claim": "Montant déclaré : 9800.00 EUR.",
+        "confidence": 1.0,
+        "attributes": {
+          "amount_eur": 9800.0
+        }
+      },
+      {
+        "evidence_id": "ev-policy-coverage",
+        "source_type": "contract",
+        "source_ref": "policies.json#/coverage",
+        "claim": "Garanties de la police : collision_damage",
+        "confidence": 1.0,
+        "attributes": {
+          "coverage": [
+            "collision_damage"
+          ]
+        }
+      },
+      {
+        "evidence_id": "ev-policy-dates",
+        "source_type": "contract",
+        "source_ref": "policies.json#/effective_dates",
+        "claim": "Validité de la police : 2026-06-01 au 2026-12-31",
+        "confidence": 1.0,
+        "attributes": {
+          "effective_from": "2026-06-01",
+          "effective_to": "2026-12-31"
+        }
+      },
+      {
+        "evidence_id": "ev-policy-deductible",
+        "source_type": "contract",
+        "source_ref": "policies.json#/deductible_eur",
+        "claim": "Franchise : 300.00 EUR.",
+        "confidence": 1.0,
+        "attributes": {
+          "deductible_eur": 300.0
+        }
+      },
+      {
+        "evidence_id": "ev-doc-amount-1",
+        "source_type": "pdf",
+        "source_ref": "repair-estimate.txt#amount=1",
+        "claim": "Devis : 1850.00 EUR TTC.",
+        "confidence": 1.0,
+        "attributes": {
+          "amount_eur": 1850.0
+        }
+      },
+      {
+        "evidence_id": "ev-doc-date-1",
+        "source_type": "pdf",
+        "source_ref": "repair-estimate.txt#date=1",
+        "claim": "Devis daté du 2026-11-18.",
+        "confidence": 1.0,
+        "attributes": {
+          "estimate_date": "2026-11-18"
+        }
+      },
+      {
+        "evidence_id": "ev-doc-zone-1",
+        "source_type": "pdf",
+        "source_ref": "repair-estimate.txt#zone",
+        "claim": "Réparations : aile avant gauche et portiere avant gauche.",
+        "confidence": 1.0,
+        "attributes": {
+          "zone": "aile avant gauche et portiere avant gauche"
+        }
+      },
+      {
+        "evidence_id": "ev-image-damage-1-1",
+        "source_type": "image",
+        "source_ref": "portiere.jpg",
+        "claim": "Zone de dommage détectée sur la photo.",
+        "confidence": 0.7559418678283691,
+        "attributes": {
+          "label": "damage",
+          "bbox_xyxy": [
+            432.24639892578125,
+            359.1020812988281,
+            943.9532470703125,
+            746.406494140625
+          ],
+          "image_width": 1536,
+          "image_height": 1024
+        }
+      },
+      {
+        "evidence_id": "ev-contract-c-04",
+        "source_type": "contract",
+        "source_ref": "auto-policy-synthetic.md#C-04",
+        "claim": "Material contradictions between the declared date, the damage description, the repair estimate and available history require a fraud review. A fraud signal is not, by itself, proof of fraud.",
+        "confidence": 1.0,
+        "attributes": {
+          "clause_id": "C-04",
+          "title": "Clause C-04 - Fraud review",
+          "retrieval_score": 10.1481
+        }
+      },
+      {
+        "evidence_id": "ev-contract-c-01",
+        "source_type": "contract",
+        "source_ref": "auto-policy-synthetic.md#C-01",
+        "claim": "Collision damage is covered when the incident occurs between the policy effective dates and the reported damage is consistent with the declared event.",
+        "confidence": 1.0,
+        "attributes": {
+          "clause_id": "C-01",
+          "title": "Clause C-01 - Collision damage",
+          "retrieval_score": 6.7961
+        }
+      },
+      {
+        "evidence_id": "ev-contract-c-05",
+        "source_type": "contract",
+        "source_ref": "auto-policy-synthetic.md#C-05",
+        "claim": "When a covered claim is accepted, the deductible stated in the policy is subtracted from the eligible repair amount.",
+        "confidence": 1.0,
+        "attributes": {
+          "clause_id": "C-05",
+          "title": "Clause C-05 - Deductible",
+          "retrieval_score": 3.8591
+        }
+      },
+      {
+        "evidence_id": "ev-contract-c-03",
+        "source_type": "contract",
+        "source_ref": "auto-policy-synthetic.md#C-03",
+        "claim": "The claimant must provide a description of the incident and reasonable evidence of the damage. Missing evidence does not prove fraud; it requires human review.",
+        "confidence": 1.0,
+        "attributes": {
+          "clause_id": "C-03",
+          "title": "Clause C-03 - Evidence requirement",
+          "retrieval_score": 3.5786
+        }
+      },
+      {
+        "evidence_id": "ev-risk-summary",
+        "source_type": "form",
+        "source_ref": "derived#fraud-rules-v1",
+        "claim": "Signaux calculés à partir des preuves citées.",
+        "confidence": 1.0,
+        "attributes": {
+          "signals": [
+            {
+              "code": "amount_mismatch",
+              "reason": "Au moins un devis diffère de plus de 25 % du montant déclaré.",
+              "weight": 0.45,
+              "evidence_ids": [
+                "ev-form-amount",
+                "ev-doc-amount-1"
+              ]
+            },
+            {
+              "code": "estimate_before_incident",
+              "reason": "Au moins un devis est daté avant l'incident déclaré.",
+              "weight": 0.35,
+              "evidence_ids": [
+                "ev-form-date",
+                "ev-doc-date-1"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "fraud": {
+      "score": 0.85,
+      "signals": [
+        "Au moins un devis diffère de plus de 25 % du montant déclaré.",
+        "Au moins un devis est daté avant l'incident déclaré."
+      ]
+    },
+    "consistency": {
+      "status": "inconsistent",
+      "issues": [
+        "Au moins un devis diffère de plus de 25 % du montant déclaré.",
+        "Au moins un devis est daté avant l'incident déclaré."
+      ]
+    },
+    "errors": []
+  },
+  "contract_analysis": null,
+  "photo_assessments": [
+    {
+      "attachment_index": 1,
+      "status": "detected",
+      "evidence_ids": [
+        "ev-image-damage-1-1"
+      ]
+    }
+  ]
+}

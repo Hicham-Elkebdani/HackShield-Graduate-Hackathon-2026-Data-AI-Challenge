@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { DemoCases, type DemoCase } from "./demo-cases";
 import { ClaimForm } from "./claim-form";
 import { ClaimResultView, type ClaimResult } from "./claim-result";
+import { Inspection } from "./inspection";
+import demoInspection from "./inspection-demo.json";
 import { ClaimReview, reviewTasks, savedReviews, saveReviews, type ReviewOutcome, type ReviewTicket } from "./claim-review";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
@@ -21,6 +23,7 @@ export default function Home() {
   const [uploadError, setUploadError] = useState("");
   const [listError, setListError] = useState("");
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const displayed = result ?? demoInspection as ClaimResult;
 
   useEffect(() => {
     const refresh = () => {
@@ -51,18 +54,20 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (result && resultHeading.current) {
-      resultHeading.current.focus({ preventScroll: true });
-      resultHeading.current.scrollIntoView({ block: "start" });
+    if (result) {
+      const target = attachments.some(file => /\.(jpg|jpeg|png)$/i.test(file.name))
+        ? document.getElementById("inspection-title") : resultHeading.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
     }
-  }, [result]);
+  }, [result, attachments]);
 
   function updateReviews(tickets: ReviewTicket[]) {
     setReviews(tickets);
     setStorageError(!saveReviews(tickets));
   }
 
-  function showResult(analyzed: ClaimResult) {
+  function queueReview(analyzed: ClaimResult) {
     const { claim_id: claimId, route } = analyzed.decision;
     if (route !== "automatic") {
       const tickets = savedReviews() ?? reviews;
@@ -70,7 +75,6 @@ export default function Home() {
       const ticket = { ...prior, claimId, route, tasks: reviewTasks(analyzed) };
       updateReviews([ticket, ...tickets.filter((item) => item.claimId !== claimId)]);
     }
-    setResult(analyzed);
   }
 
   function recordReview(claimId: string, outcome: ReviewOutcome, note: string) {
@@ -79,20 +83,21 @@ export default function Home() {
   }
 
   async function loadCase(claimId: string) {
-    setBusy(true); setLoadingCase(claimId); setError(""); setResult(null);
-    setAttachments([]);
+    setBusy(true); setLoadingCase(claimId); setError("");
     try {
       const response = await fetch(`${API}/api/cases/${encodeURIComponent(claimId)}`);
       if (!response.ok) throw new Error(await response.text());
-      showResult(await response.json());
+      const analyzed: ClaimResult = await response.json();
+      setAttachments([]);
+      queueReview(analyzed);
+      setResult(analyzed);
     } catch {
       setError("Impossible d’analyser le dossier. Vérifiez la connexion avec l’API, puis réessayez.");
     } finally { setBusy(false); setLoadingCase(null); }
   }
 
   async function submit(data: FormData) {
-    setBusy(true); setError(""); setUploadError(""); setResult(null);
-    setAttachments([]);
+    setBusy(true); setError(""); setUploadError("");
     try {
       const response = await fetch(`${API}/api/claims/upload`, { method: "POST", body: data });
       if (!response.ok) {
@@ -105,31 +110,21 @@ export default function Home() {
       }
       const analyzed: ClaimResult = await response.json();
       setAttachments(data.getAll("files").filter((file): file is File => file instanceof File));
-      showResult(analyzed);
+      queueReview(analyzed);
+      setResult(analyzed);
     } catch {
       setUploadError("Impossible de joindre l’API. Vérifiez que VeriClaim est lancé.");
     } finally { setBusy(false); }
   }
 
-  return <>
-    <header className="app-header">
-      <div className="app-header-inner">
-        <a href="#haut" className="wordmark"><span aria-hidden="true">V</span>VeriClaim</a>
-        <nav aria-label="Navigation principale">
-          <a href="#cas">Cas de démonstration</a>
-          <a href="#nouveau">Nouveau dossier</a>
-          <a href="#resultat">Résultat</a>
-          <a href="#revue">File de revue</a>
-        </nav>
-      </div>
-    </header>
-
-    <main id="haut" className="workspace">
-      <div className="workspace-intro">
-        <p className="eyebrow">HackShield E2</p>
-        <h1>Analyse des sinistres automobiles</h1>
-        <p>Examinez une décision et retrouvez les pièces et clauses qui la justifient.</p>
-      </div>
+  return <main id="haut">
+    <Inspection key={displayed.decision.claim_id} result={displayed} demo={!result}
+      attachments={attachments} onReview={() => queueReview(displayed)} />
+    <div className="workspace">
+    <nav className="workspace-nav" aria-label="Espace de gestion">
+      <a href="#inspection">Inspection</a><a href="#cas">Cas de démonstration</a>
+      <a href="#nouveau">Nouveau dossier</a><a href="#resultat">Décision et preuves</a><a href="#revue">File de revue</a>
+    </nav>
 
     {listError && <p role="alert" className="notice notice-error">{listError}</p>}
     {error && <p role="alert" className="notice notice-error">{error}</p>}
@@ -143,13 +138,13 @@ export default function Home() {
     <section id="resultat" className="workspace-section" aria-labelledby="result-title">
       <div className="section-heading">
         <h2 id="result-title" tabIndex={-1} ref={resultHeading}>Résultat</h2>
-        {result && <a className="button button-secondary" href="#cas">Analyser un autre cas <span aria-hidden="true">↑</span></a>}
+        <a className="button button-secondary" href="#inspection">Retour à l’inspection ↑</a>
       </div>
       {busy && <p role="status" className="panel">Analyse du dossier en cours…</p>}
-      {!busy && !result && <p className="panel">Analysez un dossier pour afficher son résultat.</p>}
-      {result && <ClaimResultView key={result.decision.claim_id} result={result} attachments={attachments} />}
+      <ClaimResultView key={displayed.decision.claim_id} result={displayed} onReview={() => queueReview(displayed)} />
     </section>
     <ClaimReview tickets={reviews} storageError={storageError} onSave={recordReview} />
     <footer className="workspace-footer">VeriClaim · Prototype HackShield E2</footer>
-  </main></>;
+    </div>
+  </main>;
 }

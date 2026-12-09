@@ -176,15 +176,6 @@ body {
 .groq-choice small { display: block; margin-top: .15rem; }
 .claim-form .notice { margin: 0 0 .9rem; }
 .result-stack { display: grid; gap: 1rem; }
-.claim-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem; }
-.claim-photo { min-width: 0; max-width: 40rem; }
-.claim-photo figcaption { margin-bottom: .55rem; overflow-wrap: anywhere; }
-.claim-photo figcaption p { margin-top: .18rem; color: var(--secondary); font-size: .85rem; }
-.claim-photo-image { position: relative; overflow: hidden; border-radius: 8px; background: var(--accent-light); }
-.claim-photo-image img { display: block; width: 100%; height: auto; }
-.damage-box { position: absolute; border: 2px solid #ffdc68; box-shadow: 0 0 0 1px #392b00; }
-.damage-box span { position: absolute; top: 0; left: 0; padding: 0 .25rem; background: #ffdc68; color: #241b02; font-weight: 800; }
-.damage-scores { display: flex; flex-wrap: wrap; gap: .45rem .9rem; margin-top: .55rem; font-size: .85rem; }
 .review-list { display: grid; gap: .75rem; }
 .review-heading { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
 .review-tasks { list-style: disc; padding-left: 1.2rem; margin: .45rem 0 .65rem; }
