@@ -4,6 +4,13 @@ import { useRef, useState, type FormEvent } from "react";
 
 const maxFileBytes = 10_000_000;
 const allowedAttachment = /\.(txt|pdf|jpe?g|png)$/i;
+type DeclarationFields = {
+  incident_date: string;
+  incident_type: string;
+  amount_eur: string;
+  description: string;
+};
+type DeclarationPreview = { [Field in keyof DeclarationFields]: (Field extends "amount_eur" ? number : string) | null };
 const coverageChoices = [
   ["collision_damage", "Dommages par collision"],
   ["third_party_liability", "Responsabilité civile"],
@@ -12,19 +19,71 @@ const coverageChoices = [
 ] as const;
 
 export function ClaimForm({
+  apiUrl,
   submitting,
   busy,
   requestError,
   onSubmit,
 }: {
+  apiUrl: string;
   submitting: boolean;
   busy: boolean;
   requestError: string;
   onSubmit: (body: FormData) => Promise<void>;
 }) {
+  const [mode, setMode] = useState<"manual" | "pdf">("manual");
+  const [declaration, setDeclaration] = useState<DeclarationFields>({
+    incident_date: "", incident_type: "collision", amount_eur: "", description: "",
+  });
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState("");
+  const [importStatus, setImportStatus] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
   const policyPanel = useRef<HTMLDetailsElement>(null);
+
+  function updateDeclaration(field: keyof DeclarationFields, value: string) {
+    setDeclaration((previous) => ({ ...previous, [field]: value }));
+  }
+
+  async function importDeclaration(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    if (!file) return;
+    input.value = "";
+    setImportError("");
+    setImportStatus("");
+    if (!/\.pdf$/i.test(file.name) || file.size > maxFileBytes) {
+      setImportError("Sélectionnez un PDF de 10 Mo maximum.");
+      return;
+    }
+
+    setImporting(true);
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const response = await fetch(`${apiUrl}/api/claims/declaration-preview`, { method: "POST", body });
+      if (!response.ok) {
+        const detail = (await response.json().catch(() => null))?.detail;
+        setImportError((response.status === 422 || response.status === 413) && typeof detail === "string"
+          ? detail : "Impossible de lire la déclaration. Réessayez ou saisissez les champs manuellement.");
+        return;
+      }
+      const preview: DeclarationPreview = await response.json();
+      setDeclaration({
+        incident_date: preview.incident_date ?? "",
+        incident_type: preview.incident_type ?? "",
+        amount_eur: String(preview.amount_eur ?? ""),
+        description: preview.description ?? "",
+      });
+      setImportStatus(Object.values(preview).some((value) => value === null)
+        ? "Vérifiez les valeurs extraites et complétez les champs restés vides."
+        : "Déclaration préremplie. Vérifiez les valeurs et corrigez-les si nécessaire avant l’analyse.");
+    } catch {
+      setImportError("Impossible de joindre l’API. Réessayez ou saisissez les champs manuellement.");
+    } finally {
+      setImporting(false);
+    }
+  }
 
   function selectFiles(input: HTMLInputElement) {
     const selected = Array.from(input.files ?? []);
@@ -46,6 +105,7 @@ export function ClaimForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (importing || (mode === "pdf" && !importStatus)) return;
     setError("");
     const fields = new FormData(event.currentTarget);
     const text = (name: string) => String(fields.get(name) ?? "").trim();
@@ -97,16 +157,40 @@ export function ClaimForm({
     <form className="panel claim-form" onSubmit={submit} onInvalid={(event) => {
       if (policyPanel.current?.contains(event.target as Node)) policyPanel.current.open = true;
     }}>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy || importing}>
         <legend>Déclaration du sinistre</legend>
+        <fieldset className="declaration-options">
+          <legend>Mode de saisie</legend>
+          <label className="checkbox-label">
+            <input type="radio" name="declaration-mode" checked={mode === "manual"} onChange={() => setMode("manual")} />
+            <span>Saisir la déclaration</span>
+          </label>
+          <label className="checkbox-label">
+            <input type="radio" name="declaration-mode" checked={mode === "pdf"} onChange={() => setMode("pdf")} />
+            <span>Importer une déclaration PDF</span>
+          </label>
+        </fieldset>
+        {mode === "pdf" && <div className="declaration-import">
+          <label className="form-control">
+            <span>Fichier de déclaration</span>
+            <small id="declaration-hint">PDF avec texte sélectionnable, 10 Mo et 20 pages maximum. Utilisez les intitulés des champs ci-dessous.</small>
+            <input className="field file-field" type="file" accept=".pdf,application/pdf"
+              aria-describedby="declaration-hint" onChange={(event) => void importDeclaration(event.currentTarget)} />
+          </label>
+          <p className="declaration-status" role="status">{importing ? "Lecture de la déclaration…" : importStatus}</p>
+          {importError && <p role="alert" className="notice notice-error">{importError}</p>}
+        </div>}
         <div className="form-grid">
           <label className="form-control">
             <span>Date de l’incident</span>
-            <input className="field" type="date" name="incident-date" required />
+            <input className="field" type="date" name="incident-date" value={declaration.incident_date}
+              onChange={(event) => updateDeclaration("incident_date", event.target.value)} required />
           </label>
           <label className="form-control">
             <span>Type de sinistre</span>
-            <select className="field" name="incident-type" defaultValue="collision">
+            <select className="field" name="incident-type" value={declaration.incident_type}
+              onChange={(event) => updateDeclaration("incident_type", event.target.value)} required>
+              <option value="" disabled>Sélectionner un type</option>
               <option value="collision">Collision</option>
               <option value="mechanical_failure">Panne mécanique</option>
               <option value="other">Autre incident</option>
@@ -114,11 +198,13 @@ export function ClaimForm({
           </label>
           <label className="form-control">
             <span>Montant déclaré (€)</span>
-            <input className="field" type="number" name="declared-amount" min="0" step="0.01" placeholder="1 850" required />
+            <input className="field" type="number" name="declared-amount" min="0" step="0.01" placeholder="1 850"
+              value={declaration.amount_eur} onChange={(event) => updateDeclaration("amount_eur", event.target.value)} required />
           </label>
           <label className="form-control form-full">
             <span>Description de l’incident</span>
             <textarea className="field" id="incident-description" name="incident-description" rows={3}
+              value={declaration.description} onChange={(event) => updateDeclaration("description", event.target.value)}
               placeholder="Exemple : choc latéral pendant une manœuvre de stationnement." required />
           </label>
         </div>
@@ -187,7 +273,9 @@ export function ClaimForm({
         </label>
 
         {(error || requestError) && <p role="alert" className="notice notice-error">{error || requestError}</p>}
-        <button className="button" type="submit">{submitting ? "Analyse en cours…" : "Traiter le dossier"}</button>
+        <button className="button" type="submit" disabled={mode === "pdf" && !importStatus}>
+          {submitting ? "Analyse en cours…" : "Traiter le dossier"}
+        </button>
       </fieldset>
     </form>
   );

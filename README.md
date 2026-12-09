@@ -21,7 +21,11 @@ npm ci
 npm run dev
 ```
 
-L'interface est disponible sur `http://127.0.0.1:3000`. Choisissez l'un des quatre cas fournis ou saisissez la date, le type, le montant et le récit dans « Nouveau dossier ». La police de démonstration est préremplie et modifiable. Les pièces acceptées sont les devis TXT/PDF et les photos JPG/PNG, jusqu'à 10 Mo par fichier. L'API supprime les pièces déposées après le traitement.
+L'interface est disponible sur `http://127.0.0.1:3000`. Choisissez l'un des quatre cas fournis ou créez un « Nouveau dossier ». Vous pouvez saisir la déclaration à l'écran ou importer un PDF pour préremplir les champs. Relisez et complétez le formulaire avant de lancer l'analyse.
+
+Le PDF de déclaration doit contenir du texte sélectionnable et faire au plus 10 Mo et 20 pages. Placez les champs sous des libellés comme `Date de l’incident : 18/11/2026`, `Type de sinistre : Collision`, `Montant déclaré : 1 850,50 €` et `Description de l’incident : Choc latéral au stationnement.` Pour un scan sans texte, utilisez la saisie manuelle.
+
+La police de démonstration est préremplie et modifiable. Déposez les devis TXT/PDF et les photos JPG/PNG séparément dans « Pièces jointes », jusqu'à 10 Mo par fichier. L'API supprime les pièces déposées après le traitement.
 
 Pour la démonstration, analysez « Déclaration et devis incohérents » (`CLM-SYN-003`). La vue affiche la revue fraude et compare les montants et les dates. Dans « Preuves et clauses », sélectionnez **C-04** pour retrouver l'extrait et sa source. Si la synthèse Groq est indisponible, la décision et les preuves restent consultables.
 

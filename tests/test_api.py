@@ -1,11 +1,13 @@
 import asyncio
 import json
+from io import BytesIO
 from tempfile import SpooledTemporaryFile
 
 import pytest
 from fastapi import HTTPException, UploadFile
+from reportlab.pdfgen.canvas import Canvas
 
-from vericlaim.api import AnalyzeRequest, analyze, case_result, cases, health, upload
+from vericlaim.api import AnalyzeRequest, analyze, case_result, cases, declaration_preview, health, upload
 from vericlaim.pipeline import synthetic_cases
 
 
@@ -14,6 +16,68 @@ def uploaded(name: str, content: bytes) -> UploadFile:
     stream.write(content)
     stream.seek(0)
     return UploadFile(filename=name, file=stream)
+
+
+def declaration_pdf(*lines: str) -> bytes:
+    buffer = BytesIO()
+    pdf = Canvas(buffer)
+    text = pdf.beginText(50, 750)
+    for line in lines:
+        text.textLine(line)
+    pdf.drawText(text)
+    pdf.showPage()
+    pdf.save()
+    return buffer.getvalue()
+
+
+def test_declaration_pdf_prefills_editable_fields():
+    pdf = declaration_pdf(
+        "Déclaration de sinistre",
+        "Date de l’incident : 18/11/2026",
+        "Type de sinistre : Panne mécanique",
+        "Montant déclaré (€) : 1 850,50 €",
+        "Description de l’incident : Bruit inhabituel du moteur.",
+        "Le véhicule s'est immobilisé après quelques mètres.",
+        "Signature : Le déclarant",
+    )
+    file = uploaded("declaration.pdf", pdf)
+    with file.file:
+        result = asyncio.run(declaration_preview(file))
+    assert result.model_dump(mode="json") == {
+        "incident_date": "2026-11-18",
+        "incident_type": "mechanical_failure",
+        "amount_eur": 1850.50,
+        "description": "Bruit inhabituel du moteur.\nLe véhicule s'est immobilisé après quelques mètres.",
+    }
+
+
+def test_partial_declaration_leaves_invalid_and_conflicting_fields_empty():
+    pdf = declaration_pdf(
+        "Date du sinistre : 31/02/2026",
+        "Type de sinistre : Collision",
+        "Montant déclaré : 1 850 €",
+        "Montant déclaré : 1 950 €",
+    )
+    file = uploaded("declaration.pdf", pdf)
+    with file.file:
+        result = asyncio.run(declaration_preview(file))
+    assert result.model_dump(mode="json") == {
+        "incident_date": None, "incident_type": "collision", "amount_eur": None, "description": None,
+    }
+
+
+@pytest.mark.parametrize(("filename", "content", "message"), [
+    ("declaration.pdf", declaration_pdf(), "pas de texte extractible"),
+    ("declaration.pdf", b"bad PDF", "illisible"),
+    ("devis.pdf", declaration_pdf("Date du devis : 2026-11-18", "Montant total TTC : 1850 EUR"), "Aucun champ"),
+    ("declaration.txt", b"text", "format PDF"),
+])
+def test_invalid_declaration_returns_actionable_error(filename, content, message):
+    file = uploaded(filename, content)
+    with file.file, pytest.raises(HTTPException) as exc:
+        asyncio.run(declaration_preview(file))
+    assert exc.value.status_code == 422
+    assert message in exc.value.detail
 
 
 def test_health_and_fixture():

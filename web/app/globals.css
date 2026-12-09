@@ -125,6 +125,11 @@ body {
 .notice-error { color: #86282b; background: #fff3f2; border: 1px solid #f1c8c6; }
 .claim-form > fieldset { min-width: 0; }
 .claim-form > fieldset > legend { margin-bottom: 1.15rem; font-size: 1.05rem; font-weight: 700; }
+.declaration-options { display: flex; flex-wrap: wrap; gap: .55rem 1.3rem; margin: 0 0 1rem; }
+.declaration-options legend { margin-bottom: .45rem; font-size: .88rem; font-weight: 650; }
+.declaration-import { margin-bottom: 1rem; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: #f8fafd; }
+.declaration-status:not(:empty) { margin-top: .6rem; color: var(--secondary); font-size: .86rem; }
+.claim-form .declaration-import .notice { margin: .6rem 0 0; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.05rem; }
 .form-control { display: grid; min-width: 0; gap: .35rem; font-size: .9rem; font-weight: 620; }
 .form-control span { color: var(--ink); }

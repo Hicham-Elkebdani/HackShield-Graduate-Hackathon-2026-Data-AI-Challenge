@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ValidationError
 from starlette.concurrency import run_in_threadpool
 
+from .declaration import DeclarationPdfError, DeclarationPreview, parse_declaration_pdf
 from .models import ClaimResult
 from .pipeline import DATA, process_claim, synthetic_cases
 
@@ -18,6 +19,7 @@ from .pipeline import DATA, process_claim, synthetic_cases
 app = FastAPI(title="VeriClaim", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
                    allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["*"])
+MAX_FILE_BYTES = 10_000_000
 
 
 class AnalyzeRequest(BaseModel):
@@ -52,6 +54,19 @@ def analyze(payload: AnalyzeRequest):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@app.post("/api/claims/declaration-preview", response_model=DeclarationPreview)
+async def declaration_preview(file: Annotated[UploadFile, File()]) -> DeclarationPreview:
+    if Path(file.filename or "").suffix.lower() != ".pdf":
+        raise HTTPException(status_code=422, detail="Sélectionnez une déclaration au format PDF.")
+    content = await file.read(MAX_FILE_BYTES + 1)
+    if len(content) > MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail="La déclaration PDF dépasse la limite de 10 Mo.")
+    try:
+        return await run_in_threadpool(parse_declaration_pdf, content)
+    except DeclarationPdfError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @app.post("/api/claims/upload", response_model=ClaimResult)
 async def upload(
     claim_json: str = Form(...),
@@ -77,8 +92,8 @@ async def upload(
                 raise HTTPException(status_code=422, detail="invalid_input: unsupported file type")
             safe_name = re.sub(r"[^a-zA-Z0-9_.-]", "_", Path(file.filename or "file").name)
             target = temp_path / f"{index}-{safe_name}"
-            content = file.file.read(10_000_001)
-            if len(content) > 10_000_000:
+            content = file.file.read(MAX_FILE_BYTES + 1)
+            if len(content) > MAX_FILE_BYTES:
                 raise HTTPException(status_code=413, detail="File exceeds 10 MB")
             target.write_bytes(content)
             names.append("../raw/" + temp_path.name + "/" + target.name)

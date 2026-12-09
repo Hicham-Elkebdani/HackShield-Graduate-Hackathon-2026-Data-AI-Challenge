@@ -96,7 +96,7 @@ export default function Home() {
 
     <section id="nouveau" className="workspace-section" aria-labelledby="new-case-title">
       <div className="section-heading"><div><h2 id="new-case-title">Nouveau dossier</h2><p>Ajoutez une déclaration, une police et les pièces disponibles.</p></div></div>
-      <ClaimForm busy={busy} submitting={busy && loadingCase === null} requestError={uploadError} onSubmit={submit} />
+      <ClaimForm apiUrl={API} busy={busy} submitting={busy && loadingCase === null} requestError={uploadError} onSubmit={submit} />
     </section>
 
     <section id="resultat" className="workspace-section" aria-labelledby="result-title">
