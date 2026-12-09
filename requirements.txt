@@ -1,0 +1,7 @@
+fastapi==0.162.5
+pydantic==2.14.3
+pypdf==7.0.1
+python-multipart==0.0.33
+uvicorn==0.54.0
+pytest==9.2.0
+reportlab==5.1.0

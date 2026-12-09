@@ -16,3 +16,8 @@ data/vehide/image/
 data/vehide/validation/
 data/vehide/*.json
 models/vehicle_damage/*.pt
+tmp/
+report/team.json
+web/.next/
+web/tsconfig.tsbuildinfo
+.venv/

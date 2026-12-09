@@ -1,5 +1,72 @@
 # VeriClaim Hackathon
 
+## Prototype de l'équipe
+
+Ce fork contient une chaîne de décision automobile exécutable. Elle fonctionne sans clé API, Supabase ni modèle de vision sur les quatre dossiers synthétiques fournis. Le formulaire JSON et le devis TXT/PDF alimentent un EvidenceStore typé ; l'arbitre ne lit que ces preuves, vérifie les citations et oriente les dossiers incomplets ou contradictoires vers un humain.
+
+### Installation rapide sur Windows
+
+Prérequis : Python 3.11+ et, pour l'interface, Node.js 20+ et npm.
+
+```powershell
+.\scripts\setup.ps1
+.\scripts\run-api.ps1
+```
+
+Ouvrir ensuite `http://127.0.0.1:8000/docs` pour l'API. Dans un deuxième terminal, installer et démarrer l'interface :
+
+```powershell
+cd web
+npm ci
+npm run dev
+```
+
+L'interface est disponible sur `http://127.0.0.1:3000`. Elle permet de choisir un des quatre cas fournis ou de soumettre un formulaire JSON, une police JSON et des pièces TXT/PDF/photos. Les fichiers déposés sont limités à 10 Mo chacun et supprimés après le traitement.
+
+### Tests et résultats
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m vericlaim.cli evaluate
+.venv\Scripts\python.exe -m vericlaim.cli demo --claim-id CLM-SYN-003
+```
+
+L'évaluation écrit `results/evaluation.json` et `results/example-decision.json`. Les quatre cas sont des **cas de développement visibles** : leurs chiffres ne mesurent pas la généralisation. Le score de fraude est une somme de signaux de revue documentés, pas une probabilité calibrée ni une preuve de fraude. La confiance de décision est un indicateur de complétude et de cohérence défini par les règles, pas une probabilité statistique.
+
+### Modèle de vision optionnel
+
+Le notebook `colab/train_vehide_colab.ipynb` entraîne sur VehiDE un détecteur d'une classe `damage` et télécharge `best.pt` et `model_info.json`. Voir `colab/README.md` pour l'installation sous `models/vehicle_damage/`. Sans poids, le système continue de traiter les formulaires et documents. Les SVG synthétiques contiennent des libellés de dommage et ne servent jamais de test visuel.
+
+### Supabase et rapport PDF
+
+La migration optionnelle est dans `supabase/migrations/202612090001_initial_schema.sql`. Pour un nouveau projet Supabase, utiliser `./scripts/apply-supabase.ps1 -ProjectRef VOTRE_PROJECT_REF`, qui lance `supabase login`, `supabase link`, une prévisualisation puis `supabase db push --remote`. Le prototype local n'a pas besoin de cette base ; la migration prépare les tables et n'active aucun accès public. Ne mettre aucune clé de service dans l'interface ou le dépôt.
+
+Le rapport est généré à partir des résultats réels :
+
+```powershell
+Copy-Item report\team.example.json report\team.json
+# Renseigner le nom d'équipe enregistré, les membres et leurs e-mails dans report/team.json.
+.venv\Scripts\python.exe scripts\build_report.py
+```
+
+Le PDF est créé dans `output/pdf/`. Tant que `report/team.json` n'est pas rempli, le tableau d'équipe contient des espaces réservés : ce PDF n'est pas encore prêt pour la soumission finale.
+
+### Organisation du code
+
+```text
+vericlaim/models.py      Schémas d'entrée, de preuves et de décision
+vericlaim/pipeline.py    Extraction, cohérence, fraude et arbitrage
+vericlaim/vision.py      Détecteur de dommages facultatif
+vericlaim/api.py         API FastAPI et dépôt de pièces
+vericlaim/cli.py         Démonstration et mesures
+web/                     Interface Next.js
+tests/                   Tests des cas fournis et perturbations
+scripts/                 Installation, lancement et rapport PDF
+supabase/migrations/      Schéma SQL optionnel
+```
+
+Les documents ci-dessous décrivent le sujet et les attentes d'origine du concours.
+
 VeriClaim est un prototype de tri et d'arbitrage de sinistres d'assurance. Le systeme recoit un dossier de sinistre automobile et produit une decision traceable, un score de risque de fraude et un projet de lettre.
 
 Ce depot est le kit de depart des equipes. Il contient le sujet, le perimetre recommande, les contrats d'echange, un dossier de demonstration et la grille d'evaluation.
