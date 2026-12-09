@@ -43,6 +43,23 @@ def test_missing_repair_document_routes_to_review():
     assert result.decision.route == "human_review"
 
 
+@pytest.mark.parametrize("index,first_clause", [
+    (0, "C-01"), (1, "C-03"), (2, "C-04"), (3, "C-02"),
+])
+def test_contract_retrieval_ranks_the_relevant_clause(index, first_clause):
+    result = process_claim(*synthetic_cases()[index])
+    ranked = [
+        item for item in result.evidence_store.evidences if "clause_id" in item.attributes
+    ]
+
+    assert ranked[0].attributes["clause_id"] == first_clause
+    assert ranked[0].source_ref == f"auto-policy-synthetic.md#{first_clause}"
+    scores = [item.attributes["retrieval_score"] for item in ranked]
+    assert scores == sorted(scores, reverse=True)
+    if index == 3:
+        assert "C-01" not in {item.attributes["clause_id"] for item in ranked}
+
+
 def test_amount_and_date_contradictions_are_explained():
     claim, policy = synthetic_cases()[2]
     result = process_claim(claim, policy)

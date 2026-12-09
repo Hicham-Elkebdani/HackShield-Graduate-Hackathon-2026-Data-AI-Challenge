@@ -105,10 +105,10 @@ def process_claim(claim_data: dict, policy_data: dict) -> ClaimResult:
             errors.extend(image_errors)
         # SVG illustrations contain textual labels and are never used as visual predictions.
 
-    evidences.extend(select_contract_evidence(evidences))
     signals = detect_fraud_signals(evidences)
     score = round(min(1.0, 0.05 + sum(s.weight for s in signals)), 2)
     consistency = audit_consistency(evidences, signals, errors)
+    evidences.extend(select_contract_evidence(evidences, signals, consistency))
     evidences.append(evidence("ev-risk-summary", "form", "derived#fraud-rules-v1", "Signaux calculés à partir des preuves citées.", signals=[s.model_dump() for s in signals]))
     store = EvidenceStore(
         claim_id=claim.claim_id,
