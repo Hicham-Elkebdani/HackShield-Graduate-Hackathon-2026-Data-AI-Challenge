@@ -23,6 +23,8 @@ npm run dev
 
 L'interface est disponible sur `http://127.0.0.1:3000`. Choisissez l'un des quatre cas fournis ou saisissez la date, le type, le montant et le récit dans « Nouveau dossier ». La police de démonstration est préremplie et modifiable. Les pièces acceptées sont les devis TXT/PDF et les photos JPG/PNG, jusqu'à 10 Mo par fichier. L'API supprime les pièces déposées après le traitement.
 
+Pour la démonstration, analysez « Déclaration et devis incohérents » (`CLM-SYN-003`). La vue affiche la revue fraude et compare les montants et les dates. Dans « Preuves et clauses », sélectionnez **C-04** pour retrouver l'extrait et sa source. Si la synthèse Groq est indisponible, la décision et les preuves restent consultables.
+
 ### Tests et résultats
 
 ```powershell
