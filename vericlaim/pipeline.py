@@ -6,9 +6,9 @@ import re
 from pathlib import Path
 
 from pydantic import ValidationError
-from pypdf import PdfReader
 
 from .models import ClaimInput, ClaimResult, Consistency, Decision, Evidence, EvidenceStore, Fraud, FraudSignal, Policy
+from .vision import photo_evidence
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +42,8 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
         if path.suffix.lower() == ".txt":
             text = path.read_text(encoding="utf-8")
         else:
+            from pypdf import PdfReader
+
             text = "\n".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
     except Exception:
         return [], [f"extraction_failed: cannot read {path.name}"]
@@ -137,6 +139,7 @@ def process_claim(claim_data: dict, policy_data: dict) -> ClaimResult:
     ]
     errors: list[str] = []
     document_number = 0
+    image_number = 0
     for name in claim.attachments:
         try:
             path = resolve_attachment(name)
@@ -150,7 +153,12 @@ def process_claim(claim_data: dict, policy_data: dict) -> ClaimResult:
             extracted, doc_errors = document_evidence(path, document_number)
             evidences.extend(extracted)
             errors.extend(doc_errors)
-        # Images are handled by the optional vision adapter, never inferred from SVG labels.
+        elif path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+            image_number += 1
+            extracted, image_errors = photo_evidence(path, image_number)
+            evidences.extend(extracted)
+            errors.extend(image_errors)
+        # SVG illustrations contain textual labels and are never used as visual predictions.
 
     estimate_ev = next((ev for ev in evidences if ev.evidence_id.startswith("ev-doc-amount-")), None)
     estimate_date_ev = next((ev for ev in evidences if ev.evidence_id.startswith("ev-doc-date-")), None)
