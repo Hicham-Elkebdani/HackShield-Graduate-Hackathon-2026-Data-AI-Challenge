@@ -18,6 +18,7 @@ data/vehide/*.json
 models/vehicle_damage/*.pt
 tmp/
 report/team.json
+output/pdf/*.pdf
 web/.next/
 web/tsconfig.tsbuildinfo
 .venv/
