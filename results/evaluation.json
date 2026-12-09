@@ -98,8 +98,8 @@
       "fn": 0,
       "tn": 3
     },
-    "latency_ms_mean": 3.416,
-    "latency_ms_p95": 4.588,
+    "latency_ms_mean": 2.46,
+    "latency_ms_p95": 3.471,
     "api_cost_eur_per_claim": 0.0
   },
   "limitations": [
