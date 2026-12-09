@@ -41,6 +41,8 @@ La recherche BM25 classe les clauses du contrat Markdown à partir du type de si
 2. Si `.env` n'existe pas, copiez `.env.example` vers `.env`. Renseignez `GROQ_API_KEY` dans ce fichier. Le modèle par défaut est `openai/gpt-oss-20b`, servi par Groq.
 3. Relancez `./scripts/run-api.ps1` et analysez un cas de démo. Pour un dossier déposé, cochez la synthèse dans l'interface ou envoyez `explain_contract=true` à l'API.
 
+Si la politique PowerShell bloque le fichier de lancement, démarrez l'API directement depuis la racine du dépôt avec `.\.venv\Scripts\python.exe -m uvicorn vericlaim.api:app --host 127.0.0.1 --port 8000 --env-file .env`.
+
 Le résultat apparaît sous `contract_analysis`. Une erreur ou une réponse invalide de Groq laisse la décision déterministe disponible. Les pièces brutes, les noms de fichiers, le récit et les identifiants restent locaux. La requête à Groq contient les clauses citées et des faits structurés comme les dates et montants. Les commandes d'évaluation et de démonstration en terminal fonctionnent en local, indépendamment de la configuration Groq.
 
 ### Modèle de vision optionnel

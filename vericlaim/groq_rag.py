@@ -63,7 +63,11 @@ def _request_summary(key: str, model: str, context: dict) -> GeneratedSummary:
     request = Request(
         ENDPOINT,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "User-Agent": "VeriClaim/0.1",
+        },
         method="POST",
     )
     with urlopen(request, timeout=6) as response:

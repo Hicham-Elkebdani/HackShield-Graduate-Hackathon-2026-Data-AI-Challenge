@@ -27,6 +27,7 @@ def test_demo_returns_grounded_groq_summary(monkeypatch):
     def fake_urlopen(request, timeout):
         assert request.full_url == groq_rag.ENDPOINT
         assert request.get_header("Authorization") == "Bearer test-key"
+        assert request.get_header("User-agent") == "VeriClaim/0.1"
         assert timeout == 6
         payload = json.loads(request.data)
         assert payload["model"] == "openai/gpt-oss-20b"
