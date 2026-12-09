@@ -84,7 +84,21 @@ class Decision(BaseModel):
     errors: list[str] = Field(default_factory=list)
 
 
+class ContractCitation(BaseModel):
+    clause_id: str
+    quote: str
+    source_ref: str
+
+
+class ContractAnalysis(BaseModel):
+    status: Literal["not_configured", "generated", "unavailable", "invalid_response"]
+    model: str | None = None
+    summary: str | None = None
+    citations: list[ContractCitation] = Field(default_factory=list)
+
+
 class ClaimResult(BaseModel):
     decision: Decision
     evidence_store: EvidenceStore
+    contract_analysis: ContractAnalysis | None = None
 

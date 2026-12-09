@@ -33,6 +33,16 @@ L'interface est disponible sur `http://127.0.0.1:3000`. Elle permet de choisir u
 
 L'évaluation écrit `results/evaluation.json` et `results/example-decision.json`. Les quatre cas sont des **cas de développement visibles** : leurs chiffres ne mesurent pas la généralisation. Le score de fraude est une somme de signaux de revue documentés, pas une probabilité calibrée ni une preuve de fraude. La confiance de décision est un indicateur de complétude et de cohérence défini par les règles, pas une probabilité statistique.
 
+### Activer la synthèse contractuelle avec Groq
+
+La recherche BM25 classe les clauses du contrat Markdown à partir du type de sinistre, du récit et des contrôles de cohérence. L'EvidenceStore conserve le texte, la référence et le score de recherche. Après l'arbitrage, Groq peut résumer les clauses effectivement citées. L'API vérifie la réponse JSON, les identifiants et les extraits avant d'afficher la synthèse.
+
+1. Installez les dépendances via `.venv\Scripts\python.exe -m pip install -r requirements.txt`.
+2. Si `.env` n'existe pas, copiez `.env.example` vers `.env`. Renseignez `GROQ_API_KEY` dans ce fichier. Le modèle par défaut est `openai/gpt-oss-20b`, servi par Groq.
+3. Relancez `./scripts/run-api.ps1` et analysez un cas de démo. Pour un dossier déposé, cochez la synthèse dans l'interface ou envoyez `explain_contract=true` à l'API.
+
+Le résultat apparaît sous `contract_analysis`. Une erreur ou une réponse invalide de Groq laisse la décision déterministe disponible. Les pièces brutes, les noms de fichiers, le récit et les identifiants restent locaux. La requête à Groq contient les clauses citées et des faits structurés comme les dates et montants. Les commandes d'évaluation et de démonstration en terminal fonctionnent en local, indépendamment de la configuration Groq.
+
 ### Modèle de vision optionnel
 
 Le notebook `colab/train_vehide_colab.ipynb` entraîne sur VehiDE un détecteur d'une classe `damage` et télécharge `best.pt` et `model_info.json`. Voir `colab/README.md` pour l'installation sous `models/vehicle_damage/`. Sans poids, le système continue de traiter les formulaires et documents. Les SVG synthétiques contiennent des libellés de dommage et ne servent jamais de test visuel.
@@ -56,7 +66,8 @@ Le PDF est créé dans `output/pdf/`. Tant que `report/team.json` n'est pas remp
 ```text
 vericlaim/models.py      Schémas d'entrée, de preuves et de décision
 vericlaim/pipeline.py    Coordinateur et extraction formulaire/TXT/PDF
-vericlaim/contract.py    Sélection des clauses du contrat synthétique
+vericlaim/contract.py    Recherche BM25 dans le contrat synthétique
+vericlaim/groq_rag.py   Synthèse via Groq et vérification des citations
 vericlaim/checks.py      Signaux de fraude et audit de cohérence
 vericlaim/arbiter.py     Décision et validation des citations depuis l'EvidenceStore
 vericlaim/vision.py      Détecteur de dommages facultatif

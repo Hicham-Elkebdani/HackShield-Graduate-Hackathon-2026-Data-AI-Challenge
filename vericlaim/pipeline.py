@@ -9,6 +9,7 @@ from pathlib import Path
 from .arbiter import arbitrate
 from .checks import audit_consistency, detect_fraud_signals
 from .contract import select_contract_evidence
+from .groq_rag import generate_contract_analysis
 from .models import ClaimInput, ClaimResult, Evidence, EvidenceStore, Fraud, Policy
 from .vision import photo_evidence
 
@@ -67,7 +68,7 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
     return result, errors
 
 
-def process_claim(claim_data: dict, policy_data: dict) -> ClaimResult:
+def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool = False) -> ClaimResult:
     claim = ClaimInput.model_validate(claim_data)
     policy = Policy.model_validate(policy_data)
     if claim.policy_id != policy.policy_id:
@@ -117,7 +118,9 @@ def process_claim(claim_data: dict, policy_data: dict) -> ClaimResult:
         consistency=consistency,
         errors=errors,
     )
-    return ClaimResult(decision=arbitrate(store), evidence_store=store)
+    decision = arbitrate(store)
+    analysis = generate_contract_analysis(store, decision) if explain_contract else None
+    return ClaimResult(decision=decision, evidence_store=store, contract_analysis=analysis)
 
 
 def synthetic_cases() -> list[tuple[dict, dict]]:

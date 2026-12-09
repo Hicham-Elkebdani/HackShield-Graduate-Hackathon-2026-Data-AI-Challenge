@@ -4,10 +4,12 @@ import json
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Annotated
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from .models import ClaimResult
 from .pipeline import DATA, process_claim, synthetic_cases
@@ -21,6 +23,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http
 class AnalyzeRequest(BaseModel):
     claim: dict
     policy: dict
+    explain_contract: bool = False
 
 
 @app.get("/health")
@@ -37,20 +40,25 @@ def cases():
 def case_result(claim_id: str):
     for claim, policy in synthetic_cases():
         if claim["claim_id"] == claim_id:
-            return process_claim(claim, policy)
+            return process_claim(claim, policy, explain_contract=True)
     raise HTTPException(status_code=404, detail="Unknown synthetic claim")
 
 
 @app.post("/api/claims/analyze", response_model=ClaimResult)
 def analyze(payload: AnalyzeRequest):
     try:
-        return process_claim(payload.claim, payload.policy)
+        return process_claim(payload.claim, payload.policy, explain_contract=payload.explain_contract)
     except (ValidationError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/claims/upload", response_model=ClaimResult)
-async def upload(claim_json: str = Form(...), policy_json: str = Form(...), files: list[UploadFile] = File(default=[])):
+async def upload(
+    claim_json: str = Form(...),
+    policy_json: str = Form(...),
+    files: list[UploadFile] = File(default=[]),
+    explain_contract: Annotated[bool, Form()] = False,
+):
     try:
         claim = json.loads(claim_json)
         policy = json.loads(policy_json)
@@ -76,6 +84,6 @@ async def upload(claim_json: str = Form(...), policy_json: str = Form(...), file
             names.append("../raw/" + temp_path.name + "/" + target.name)
         claim["attachments"] = names
         try:
-            return process_claim(claim, policy)
+            return await run_in_threadpool(process_claim, claim, policy, explain_contract=explain_contract)
         except (ValidationError, ValueError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
