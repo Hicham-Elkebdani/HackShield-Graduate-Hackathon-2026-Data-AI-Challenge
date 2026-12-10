@@ -179,7 +179,7 @@ export function ClaimForm({
         {mode === "pdf" && <div className="declaration-import">
           <label className="form-control">
             <span>Fichier de déclaration</span>
-            <small id="declaration-hint">PDF avec texte sélectionnable, 10 Mo et 20 pages maximum. Utilisez les intitulés des champs ci-dessous.</small>
+            <small id="declaration-hint">PDF texte ou scanné, 10 Mo et 20 pages maximum. Vérifiez les champs préremplis après la lecture.</small>
             <input className="field file-field" type="file" accept=".pdf,application/pdf"
               aria-describedby="declaration-hint" onChange={(event) => void importDeclaration(event.currentTarget)} />
           </label>

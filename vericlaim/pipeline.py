@@ -7,8 +7,6 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pypdf import PdfReader
-
 from .arbiter import arbitrate
 from .checks import audit_consistency, detect_fraud_signals
 from .contract import select_contract_evidence
@@ -16,6 +14,7 @@ from .declaration import DeclarationPreview
 from .document_values import parse_document_date, parse_euro_amount
 from .groq_rag import audit_narrative, generate_contract_analysis
 from .models import ClaimInput, ClaimResult, Evidence, EvidenceStore, Fraud, PhotoAssessment, Policy
+from .pdf_text import DocumentPage, read_pdf_pages
 from .vision import photo_evidence
 
 
@@ -50,21 +49,24 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
     is_pdf = path.suffix.lower() == ".pdf"
     try:
         if is_pdf:
-            pages = [page.extract_text() or "" for page in PdfReader(str(path)).pages]
+            pages = read_pdf_pages(path.read_bytes())
         else:
-            pages = [path.read_text(encoding="utf-8")]
+            pages = [DocumentPage(path.read_text(encoding="utf-8"), "text")]
     except Exception:
         return [], [f"extraction_failed: cannot read {path.name}"]
-    if not any(page.strip() for page in pages):
-        return [], [f"low_quality: no extractable text in {path.name}"]
+    errors = [f"low_quality: {path.name}#page={number} : {page.error}"
+              for number, page in enumerate(pages, 1) if page.error]
+    if not any(page.text.strip() for page in pages):
+        return [], errors or [f"low_quality: no extractable text in {path.name}"]
 
     result: list[Evidence] = []
-    errors: list[str] = []
     amount_count = 0
     date_count = 0
     seen_dates: set[str] = set()
     zone_found = False
-    for page_number, page in enumerate(pages, start=1):
+    for page_number, document_page in enumerate(pages, start=1):
+        page = document_page.text
+        origin = {"extraction_method": document_page.method} if is_pdf else {}
         source = f"{path.name}#page={page_number}" if is_pdf else path.name
         fragment = "&" if is_pdf else "#"
         for match in AMOUNT.finditer(page):
@@ -75,7 +77,7 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
             amount_count += 1
             suffix = f"-{amount_count}" if amount_count > 1 else ""
             result.append(evidence(f"ev-doc-amount-{number}{suffix}", "pdf", f"{source}{fragment}amount={amount_count}",
-                                   f"Devis : {amount:.2f} EUR TTC.", amount_eur=amount))
+                                   f"Devis : {amount:.2f} EUR TTC.", amount_eur=amount, **origin))
         for match in DATE.finditer(page):
             date = parse_document_date(match[1])
             if date is None:
@@ -86,11 +88,11 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
             seen_dates.add(date_value)
             suffix = f"-{date_count}" if date_count > 1 else ""
             result.append(evidence(f"ev-doc-date-{number}{suffix}", "pdf", f"{source}{fragment}date={date_count}",
-                                   f"Devis daté du {date_value}.", estimate_date=date_value))
+                                   f"Devis daté du {date_value}.", estimate_date=date_value, **origin))
         if not zone_found and (match := ZONE.search(page)):
             zone = match[1].strip()
             result.append(evidence(f"ev-doc-zone-{number}", "pdf", f"{source}{fragment}zone",
-                                   f"Réparations : {zone}.", zone=zone))
+                                   f"Réparations : {zone}.", zone=zone, **origin))
             zone_found = True
     if len(seen_dates) > 1:
         errors.append(f"extraction_failed: conflicting estimate dates in {path.name}")
@@ -160,6 +162,8 @@ def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool
     for item in evidences:
         if form_submission and (field := fields.get(item.evidence_id)):
             original = extracted_fields.get(field)
+            if declaration and (sources := declaration.sources_for(field)):
+                item.attributes["pdf_sources"] = sources
             if original is None:
                 item.attributes["declaration_origin"] = "manual"
             elif original == item.attributes[field]:

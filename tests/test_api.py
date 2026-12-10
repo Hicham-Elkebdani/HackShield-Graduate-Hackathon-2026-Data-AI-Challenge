@@ -4,12 +4,14 @@ from io import BytesIO
 from tempfile import SpooledTemporaryFile
 
 import pytest
+import pymupdf
 from fastapi import HTTPException, UploadFile
 from reportlab.pdfgen.canvas import Canvas
 
 from vericlaim.api import AnalyzeRequest, analyze, case_result, cases, declaration_preview, health, upload
 from vericlaim.models import Evidence
 from vericlaim.pipeline import synthetic_cases
+from vericlaim.pdf_text import tessdata_dir
 
 
 def uploaded(name: str, content: bytes) -> UploadFile:
@@ -29,6 +31,60 @@ def declaration_pdf(*lines: str) -> bytes:
     pdf.showPage()
     pdf.save()
     return buffer.getvalue()
+
+
+def scanned_page(*lines: str, preceding_page: str | None = None) -> bytes:
+    """Render the fixture as pixels so the target page contains no text layer."""
+    with pymupdf.open() as doc, pymupdf.open(stream=declaration_pdf(*lines), filetype="pdf") as source:
+        if preceding_page:
+            doc.new_page().insert_text((50, 70), preceding_page)
+        scan = source[0].get_pixmap(dpi=200)
+        page = doc.new_page(width=source[0].rect.width, height=source[0].rect.height)
+        page.insert_image(page.rect, pixmap=scan)
+        assert not page.get_text().strip()
+        return doc.tobytes(deflate=True)
+
+
+@pytest.mark.skipif(not (tessdata_dir() / "fra.traineddata").is_file(), reason="Installer le modèle OCR français")
+def test_scan_prefill_and_confirmed_declaration_provenance():
+    claim, policy = synthetic_cases()[0]
+    content = scanned_page("Type de sinistre : Collision", "Montant déclaré : 1 850,50 EUR")
+    file = uploaded("declaration.pdf", content)
+    with file.file:
+        preview = asyncio.run(declaration_preview(file))
+        assert preview.amount_eur == 1850.50
+        assert preview.incident_type == "collision"
+        file.file.seek(0)
+        result = asyncio.run(upload(claim_json=json.dumps(claim), policy_json=json.dumps(policy), declaration_file=file))
+    evidence = {item.evidence_id: item for item in result.evidence_store.evidences}
+    assert evidence["ev-form-type"].attributes["declaration_origin"] == "pdf_confirmed"
+    assert evidence["ev-form-amount"].attributes["pdf_extracted_value"] == 1850.50
+    assert evidence["ev-form-amount"].attributes["pdf_sources"] == [{"page": 1, "extraction_method": "ocr"}]
+
+
+@pytest.mark.skipif(not (tessdata_dir() / "fra.traineddata").is_file(), reason="Installer le modèle OCR français")
+def test_mixed_estimate_cites_ocr_page_and_checks_conflicting_totals():
+    claim, policy = synthetic_cases()[0]
+    content = scanned_page("Montant total TTC : 9 900 EUR", preceding_page="Montant total TTC : 1 850 EUR")
+    file = uploaded("devis.pdf", content)
+    with file.file:
+        result = asyncio.run(upload(claim_json=json.dumps(claim), policy_json=json.dumps(policy), files=[file]))
+    amounts = [e for e in result.evidence_store.evidences if e.evidence_id.startswith("ev-doc-amount")]
+    assert [(e.attributes["amount_eur"], e.attributes["extraction_method"]) for e in amounts] == [
+        (1850, "pdf_text"), (9900, "ocr")]
+    assert "#page=2&" in amounts[1].source_ref
+    assert result.decision.route == "fraud_review"
+
+
+def test_unavailable_ocr_keeps_readable_estimate_page_and_requires_review(tmp_path, monkeypatch):
+    monkeypatch.setenv("TESSDATA_PREFIX", str(tmp_path))
+    claim, policy = synthetic_cases()[0]
+    file = uploaded("devis.pdf", scanned_page("Montant total TTC : 9 900 EUR", preceding_page="Montant total TTC : 1850 EUR"))
+    with file.file:
+        result = asyncio.run(upload(claim_json=json.dumps(claim), policy_json=json.dumps(policy), files=[file]))
+    assert any("low_quality" in message and "#page=2" in message for message in result.evidence_store.errors)
+    assert result.decision.needs_human_review
+    assert any(e.attributes.get("amount_eur") == 1850 and "#page=1" in e.source_ref for e in result.evidence_store.evidences)
 
 
 def test_declaration_pdf_prefills_editable_fields():

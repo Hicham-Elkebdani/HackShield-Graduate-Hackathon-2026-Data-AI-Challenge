@@ -131,7 +131,7 @@ def build():
     ], [8.2*cm] * 2)
     story.append(Paragraph("Images générées pour la démo et vérifiées visuellement. Ces deux exemples sont distincts du test VehiDE.", styles["Caption"]))
     heading("6. Défis, limites et suites")
-    p("Le rappel visuel est faible. Les photos apportent une preuve complémentaire et une détection vide ne permet pas d'écarter un dommage. Le texte sélectionnable conditionne l'import PDF. Les scans nécessitent une étape OCR. Le corpus synthétique couvre un nombre restreint de clauses et de formulations.")
+    p("Le rappel visuel est faible. Les photos apportent une preuve complémentaire et une détection vide ne permet pas d'écarter un dommage. Les déclarations et devis scannés passent par un OCR français local. La netteté du scan et les libellés influencent l'extraction des champs. Le corpus synthétique couvre un nombre restreint de clauses et de formulations.")
     p("La file de revue conserve dans le navigateur les actions à effectuer, le statut et le motif saisi. Une utilisation partagée demanderait des comptes, des droits d'accès et une conservation côté serveur. Les prochaines mesures devront inclure des devis révisés, plusieurs formats de documents et un test sur des données autorisées représentatives.")
     p("Sources et reproduction dans le dépôt. Consulter data/synthetic-dataset, data/evaluation, results/evaluation.json, results/evaluation-holdout.json, results/vision.json et docs/DEMO.md.")
 

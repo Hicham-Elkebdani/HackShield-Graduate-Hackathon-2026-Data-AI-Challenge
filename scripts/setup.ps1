@@ -7,6 +7,8 @@ if (-not (Test-Path $pythonExe)) { throw "Python introuvable dans .venv" }
 & $pythonExe -m pip install --upgrade pip
 if ($WithVision) { & $pythonExe -m pip install -r requirements-vision.txt }
 else { & $pythonExe -m pip install -r requirements.txt }
+& $pythonExe scripts/install_ocr.py
+if ($LASTEXITCODE -ne 0) { throw "Installation du modèle OCR français incomplète." }
 & $pythonExe -m pytest -q
 & $pythonExe -m vericlaim.cli evaluate
 if ($WithWeb) {

@@ -1,15 +1,14 @@
-"""Extract editable declaration fields from a text-based PDF."""
+"""Extract editable declaration fields from native or scanned PDF pages."""
 
 import re
 import unicodedata
 from datetime import date
-from io import BytesIO
 from typing import Literal
 
-from pydantic import BaseModel
-from pypdf import PdfReader
+from pydantic import BaseModel, PrivateAttr
 
 from .document_values import parse_document_date, parse_euro_amount
+from .pdf_text import read_pdf_pages
 
 
 IncidentType = Literal["collision", "mechanical_failure", "other"]
@@ -47,6 +46,10 @@ class DeclarationPreview(BaseModel):
     incident_type: IncidentType | None = None
     amount_eur: float | None = None
     description: str | None = None
+    _field_sources: dict[str, list[dict]] = PrivateAttr(default_factory=dict)
+
+    def sources_for(self, field: str) -> list[dict]:
+        return self._field_sources.get(field, [])
 
 
 class DeclarationPdfError(ValueError):
@@ -70,33 +73,36 @@ def parse_field(field: str, value: str) -> date | str | float | None:
 
 def parse_declaration_pdf(content: bytes) -> DeclarationPreview:
     try:
-        reader = PdfReader(BytesIO(content))
-        if reader.is_encrypted:
-            raise DeclarationPdfError("Le PDF est protégé. Utilisez une copie sans mot de passe.")
-        if len(reader.pages) > MAX_PAGES:
-            raise DeclarationPdfError(f"La déclaration PDF est limitée à {MAX_PAGES} pages.")
-        text = "\n\n".join(page.extract_text() or "" for page in reader.pages)
-    except DeclarationPdfError:
-        raise
+        pages = read_pdf_pages(content, max_pages=MAX_PAGES)
+    except ValueError as exc:
+        raise DeclarationPdfError(str(exc)) from exc
     except Exception as exc:
         raise DeclarationPdfError("Le fichier PDF est illisible. Essayez un autre fichier.") from exc
 
-    if not text.strip():
+    for number, page in enumerate(pages, 1):
+        if page.error:
+            raise DeclarationPdfError(f"Page {number} : {page.error} Vérifiez le scan ou saisissez les champs manuellement.")
+    if not any(page.text.strip() for page in pages):
         raise DeclarationPdfError("Ce PDF ne contient pas de texte extractible. Saisissez les champs manuellement.")
 
     values: dict[str, list[list[str]]] = {}
-    field = None
-    for line in text.splitlines():
-        line = line.strip()
-        if match := LABEL.match(line):
-            label = normalize(match[1]).removesuffix(" (€)").removesuffix(" (eur)")
-            field = LABELS.get(label)
-            if field:
-                values.setdefault(field, []).append([match[2]] if match[2] else [])
-        elif field and line and (field == "description" or not values[field][-1]):
-            values[field][-1].append(line)
-        else:
-            field = None
+    sources: dict[str, list[dict]] = {}
+    for number, page in enumerate(pages, 1):
+        field = None
+        for line in page.text.splitlines():
+            line = line.strip()
+            if match := LABEL.match(line):
+                label = normalize(match[1]).removesuffix(" (€)").removesuffix(" (eur)")
+                field = LABELS.get(label)
+                if field:
+                    values.setdefault(field, []).append([match[2]] if match[2] else [])
+                    source = {"page": number, "extraction_method": page.method}
+                    if source not in sources.setdefault(field, []):
+                        sources[field].append(source)
+            elif field and line and (field == "description" or not values[field][-1]):
+                values[field][-1].append(line)
+            else:
+                field = None
 
     parsed = {}
     for field, occurrences in values.items():
@@ -105,4 +111,6 @@ def parse_declaration_pdf(content: bytes) -> DeclarationPreview:
             parsed[field] = candidates.pop()
     if not parsed:
         raise DeclarationPdfError("Aucun champ de déclaration reconnu. Vérifiez le document ou saisissez les champs manuellement.")
-    return DeclarationPreview.model_validate(parsed)
+    preview = DeclarationPreview.model_validate(parsed)
+    preview._field_sources = {field: sources[field] for field in parsed}
+    return preview

@@ -25,7 +25,18 @@ L'interface est disponible sur `http://127.0.0.1:3000`. Elle s'ouvre sur le rés
 
 Dans la barre de navigation, choisissez « Cas de démo » pour analyser un dossier fourni ou « Nouveau dossier » pour déposer le vôtre. Vous pouvez saisir la déclaration à l'écran ou importer un PDF pour préremplir les champs. Relisez et complétez le formulaire avant de lancer l'analyse. L'inspection affiche ensuite les pièces et les scores du dossier traité par l'API.
 
-Le PDF de déclaration doit contenir du texte sélectionnable et faire au plus 10 Mo et 20 pages. Placez les champs sous des libellés comme `Date de l’incident : 18/11/2026`, `Type de sinistre : Collision`, `Montant déclaré : 1 850,50 €` et `Description de l’incident : Choc latéral au stationnement.` Pour un scan sans texte, utilisez la saisie manuelle.
+Les déclarations PDF acceptent jusqu’à 10 Mo et 20 pages. Utilisez des libellés comme `Date de l’incident : 18/11/2026`, `Type de sinistre : Collision`, `Montant déclaré : 1 850,50 €` et `Description de l’incident : Choc latéral au stationnement.`
+
+L’API lit le texte natif des déclarations et des devis. Pour les pages scannées, PyMuPDF rend la page et Tesseract reconnaît localement le texte imprimé en français. La preuve conserve la page et la méthode de lecture (`pdf_text` ou `ocr`). Une page de devis dont la reconnaissance échoue est signalée à l’audit. Pour une déclaration illisible, l’interface permet la saisie manuelle.
+
+Le script d’installation Windows installe aussi le modèle français. Pour mettre à jour un environnement existant, exécutez depuis la racine du dépôt puis redémarrez l’API :
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/install_ocr.py
+```
+
+Le modèle officiel [tessdata_fast français](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) est téléchargé une fois, vérifié par SHA-256 et stocké dans `models/tessdata`. La reconnaissance fonctionne ensuite hors ligne. Pour utiliser un répertoire de langues déjà installé, définissez `TESSDATA_PREFIX` sur le dossier contenant `fra.traineddata`.
 
 Les preuves de déclaration indiquent la saisie manuelle, les valeurs extraites du PDF et les corrections. Le serveur relit le PDF lors de l'analyse et compare les valeurs aux champs validés. Les dossiers orientés en revue apparaissent dans une file de suivi. Elle conserve les vérifications à effectuer, le statut et le motif de la conclusion humaine dans le navigateur utilisé pour la démo.
 
