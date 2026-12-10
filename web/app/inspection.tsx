@@ -93,6 +93,7 @@ export function Inspection({ result, attachments, demo, onReview }: {
         <nav aria-label="Navigation principale" onClick={() => { if (menu.current) menu.current.open = false; }}>
           <a href="#nouveau">Nouveau dossier</a><a href="#cas">Cas de démonstration</a>
           <a href="#resultat">Décision et preuves</a><a href="#revue">File de revue</a>
+          <a href="/evaluation" target="_blank" rel="noopener" aria-label="Évaluation (nouvel onglet)">Évaluation ↗</a>
         </nav>
       </details>
       <div className="inspection-case">{decision.claim_id}{demo && <small>Démo</small>}</div>

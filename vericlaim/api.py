@@ -4,22 +4,24 @@ import json
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from .declaration import DeclarationPdfError, DeclarationPreview, parse_declaration_pdf
 from .models import ClaimResult
-from .pipeline import DATA, process_claim, synthetic_cases
+from .pipeline import DATA, ROOT, process_claim, synthetic_cases
 
 
 app = FastAPI(title="VeriClaim", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
                    allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["*"])
 MAX_FILE_BYTES = 10_000_000
+REPORTS = {"holdout": "evaluation-holdout.json", "development": "evaluation.json", "vision": "vision.json"}
 
 
 class AnalyzeRequest(BaseModel):
@@ -36,6 +38,18 @@ def health():
 @app.get("/api/cases")
 def cases():
     return [{"claim_id": claim["claim_id"], "incident_type": claim["incident"]["type"]} for claim, _ in synthetic_cases()]
+
+
+@app.get("/api/evaluations/{dataset}")
+def evaluation_report(dataset: Literal["holdout", "development", "vision"]):
+    path = ROOT / "results" / REPORTS[dataset]
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Rapport d’évaluation absent.") from exc
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=503, detail="Rapport d’évaluation illisible.") from exc
+    return JSONResponse(report, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/cases/{claim_id}", response_model=ClaimResult)

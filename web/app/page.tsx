@@ -124,6 +124,7 @@ export default function Home() {
     <nav className="workspace-nav" aria-label="Espace de gestion">
       <a href="#inspection">Inspection</a><a href="#cas">Cas de démonstration</a>
       <a href="#nouveau">Nouveau dossier</a><a href="#resultat">Décision et preuves</a><a href="#revue">File de revue</a>
+      <a href="/evaluation" target="_blank" rel="noopener" aria-label="Évaluation (nouvel onglet)">Évaluation ↗</a>
     </nav>
 
     {listError && <p role="alert" className="notice notice-error">{listError}</p>}

@@ -9,7 +9,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .arbiter import validate_citations
-from .evaluation import evaluate_holdout
+from .evaluation import evaluate_holdout, write_report
 from .pipeline import ROOT, process_claim, synthetic_cases
 
 
@@ -87,11 +87,10 @@ def evaluate(output_dir: Path) -> dict:
             "api_cost_eur_per_claim": 0.0,
         },
         "limitations": ["Metrics on four visible development cases cannot estimate generalization.",
-                        "No real-photo vision model is installed or evaluated in this run.",
+                        "These four fixtures do not measure photo detection. The VehiDE benchmark is reported separately.",
                         "The fraud score is a rule-based review signal, not a calibrated probability."],
     }
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "evaluation.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_report(output_dir / "evaluation.json", report)
     return report
 
 

@@ -98,13 +98,13 @@
       "fn": 0,
       "tn": 3
     },
-    "latency_ms_mean": 2.46,
-    "latency_ms_p95": 3.471,
+    "latency_ms_mean": 4.501,
+    "latency_ms_p95": 8.357,
     "api_cost_eur_per_claim": 0.0
   },
   "limitations": [
     "Metrics on four visible development cases cannot estimate generalization.",
-    "No real-photo vision model is installed or evaluated in this run.",
+    "These four fixtures do not measure photo detection. The VehiDE benchmark is reported separately.",
     "The fraud score is a rule-based review signal, not a calibrated probability."
   ]
 }

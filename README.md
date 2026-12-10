@@ -41,6 +41,10 @@ Le [scénario de soutenance de 7 minutes](docs/DEMO.md) couvre le dossier normal
 
 ### Tests et résultats
 
+Le [tableau de bord d’évaluation](http://127.0.0.1:3000/evaluation) est accessible depuis le menu VeriClaim. Il s’ouvre dans un nouvel onglet pour conserver le dossier en cours. Sélectionnez le test indépendant, les cas fournis ou la vision. Sur le test indépendant, comparez le seuil de risque de 0,60 au routage réel en revue fraude, puis filtrez les dossiers pour retrouver les faux positifs et les faux négatifs.
+
+L’API lit les rapports publiés dans `results/` à chaque consultation. Après avoir relancé les commandes d’évaluation ci-dessous, cliquez sur « Actualiser les mesures ». La vue vision utilise les mesures du test VehiDE enregistrées dans `results/vision.json`.
+
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 .venv\Scripts\python.exe -m vericlaim.cli evaluate

@@ -29,8 +29,8 @@
       "recall": 1.0,
       "f1": 0.8333333333333334
     },
-    "latency_ms_mean": 89.145,
-    "latency_ms_p95": 83.946,
+    "latency_ms_mean": 21.899,
+    "latency_ms_p95": 68.742,
     "api_cost_eur_per_claim": 0.0
   },
   "cases": [
@@ -68,7 +68,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 64.114,
+      "latency_ms": 20.769,
       "errors": []
     },
     {
@@ -105,7 +105,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 1333.78,
+      "latency_ms": 161.76,
       "errors": []
     },
     {
@@ -142,7 +142,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 26.443,
+      "latency_ms": 13.658,
       "errors": []
     },
     {
@@ -179,7 +179,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 45.44,
+      "latency_ms": 68.742,
       "errors": []
     },
     {
@@ -216,7 +216,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 22.355,
+      "latency_ms": 12.73,
       "errors": []
     },
     {
@@ -253,7 +253,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 55.419,
+      "latency_ms": 26.13,
       "errors": []
     },
     {
@@ -290,7 +290,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 83.946,
+      "latency_ms": 30.677,
       "errors": []
     },
     {
@@ -327,7 +327,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 35.843,
+      "latency_ms": 4.09,
       "errors": []
     },
     {
@@ -357,7 +357,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 20.257,
+      "latency_ms": 5.132,
       "errors": []
     },
     {
@@ -387,7 +387,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 1.748,
+      "latency_ms": 0.721,
       "errors": []
     },
     {
@@ -417,7 +417,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 22.827,
+      "latency_ms": 6.137,
       "errors": []
     },
     {
@@ -447,7 +447,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 24.918,
+      "latency_ms": 6.079,
       "errors": []
     },
     {
@@ -477,7 +477,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 2.99,
+      "latency_ms": 1.192,
       "errors": []
     },
     {
@@ -507,7 +507,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 41.331,
+      "latency_ms": 27.99,
       "errors": []
     },
     {
@@ -537,7 +537,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 31.808,
+      "latency_ms": 7.727,
       "errors": [
         "extraction_failed: cannot read EVAL-015-1.pdf"
       ]
@@ -569,7 +569,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 26.776,
+      "latency_ms": 5.089,
       "errors": []
     },
     {
@@ -599,7 +599,7 @@
       "fraud_score": 0.05,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "tn",
-      "latency_ms": 28.092,
+      "latency_ms": 5.395,
       "errors": []
     },
     {
@@ -635,7 +635,7 @@
       "fraud_score": 0.85,
       "fraud_at_0_60": "tp",
       "fraud_review_route": "tp",
-      "latency_ms": 30.778,
+      "latency_ms": 5.471,
       "errors": []
     },
     {
@@ -670,7 +670,7 @@
       "fraud_score": 0.5,
       "fraud_at_0_60": "fn",
       "fraud_review_route": "tp",
-      "latency_ms": 41.315,
+      "latency_ms": 31.013,
       "errors": []
     },
     {
@@ -704,7 +704,7 @@
       "fraud_score": 0.4,
       "fraud_at_0_60": "fn",
       "fraud_review_route": "tp",
-      "latency_ms": 25.153,
+      "latency_ms": 7.088,
       "errors": []
     },
     {
@@ -738,7 +738,7 @@
       "fraud_score": 0.4,
       "fraud_at_0_60": "fn",
       "fraud_review_route": "tp",
-      "latency_ms": 23.185,
+      "latency_ms": 7.008,
       "errors": []
     },
     {
@@ -774,7 +774,7 @@
       "fraud_score": 0.85,
       "fraud_at_0_60": "tp",
       "fraud_review_route": "tp",
-      "latency_ms": 59.836,
+      "latency_ms": 34.94,
       "errors": []
     },
     {
@@ -811,7 +811,7 @@
       "fraud_score": 0.85,
       "fraud_at_0_60": "fp",
       "fraud_review_route": "fp",
-      "latency_ms": 51.113,
+      "latency_ms": 5.98,
       "errors": []
     },
     {
@@ -846,7 +846,7 @@
       "fraud_score": 0.5,
       "fraud_at_0_60": "tn",
       "fraud_review_route": "fp",
-      "latency_ms": 40.023,
+      "latency_ms": 30.068,
       "errors": []
     }
   ]

@@ -6,13 +6,25 @@ from datetime import date, timedelta
 from math import ceil
 from pathlib import Path
 from statistics import mean
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import perf_counter
 
 from reportlab.pdfgen.canvas import Canvas
 
 from .arbiter import validate_citations
 from .pipeline import DATA, process_claim
+
+
+def write_report(path: Path, report: dict) -> None:
+    """Readers of the dashboard always see one complete evaluation run."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+        temporary_path = Path(temp.name)
+    try:
+        temporary_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        temporary_path.replace(path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def _fixtures(folder: Path, case: dict) -> tuple[dict, dict, dict]:
@@ -129,6 +141,5 @@ def evaluate_holdout(output_dir: Path) -> dict:
         },
         "cases": cases,
     }
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "evaluation-holdout.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_report(output_dir / "evaluation-holdout.json", report)
     return report
