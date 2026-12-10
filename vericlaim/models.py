@@ -12,6 +12,7 @@ class Incident(BaseModel):
 
 class ClaimInput(BaseModel):
     claim_id: str = Field(min_length=1)
+    domain: Literal["auto"] = "auto"
     policy_id: str = Field(min_length=1)
     incident: Incident
     estimated_amount_eur: float = Field(ge=0)

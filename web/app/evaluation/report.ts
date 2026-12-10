@@ -1,6 +1,6 @@
 export type Dataset = "holdout" | "development" | "vision";
 export const datasets: Record<Dataset, string> = {
-  holdout: "Test indépendant", development: "Cas fournis", vision: "Vision · VehiDE",
+  holdout: "Test de régression", development: "Cas fournis", vision: "Vision · VehiDE",
 };
 export const percent = (value: number | null | undefined) => value == null ? "—" :
   new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 1 }).format(value);

@@ -1,12 +1,14 @@
 import copy
+import json
 from pathlib import Path
 from threading import Event
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from vericlaim.arbiter import arbitrate, validate_citations
 from vericlaim.models import EvidenceStore
-from vericlaim.pipeline import process_claim, synthetic_cases
+from vericlaim.pipeline import ROOT, process_claim, synthetic_cases
 
 
 @pytest.mark.parametrize(
@@ -30,6 +32,8 @@ def test_supplied_cases(index, decision, route, required_clauses):
     }
     assert required_clauses <= clause_ids
     validate_citations(result.decision, result.evidence_store)
+    schema = json.loads((ROOT / "contracts" / "evidence-store.schema.json").read_text(encoding="utf-8"))
+    Draft202012Validator(schema).validate(result.evidence_store.model_dump(mode="json"))
     if index == 0:
         assert result.decision.eligible_amount_eur == 1550
     if index == 3:

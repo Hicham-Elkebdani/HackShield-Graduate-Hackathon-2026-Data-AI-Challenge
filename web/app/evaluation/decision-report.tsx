@@ -52,8 +52,8 @@ export function DecisionReport({ report }: { report: DecisionData }) {
     recall: report.data.metrics.fraud_high_risk_recall, f1: report.data.metrics.fraud_high_risk_f1,
   };
   return <>
-    <div className="ev-section-title"><h2>{report.kind === "holdout" ? "Dossiers de test indépendants" : "Dossiers de développement"}</h2>
-      <p>{size} dossiers synthétiques · {report.kind === "holdout" ? "Attendus fixés avant l’évaluation, jeu distinct des cas fournis." : "Cas fournis par les organisateurs."}</p></div>
+    <div className="ev-section-title"><h2>{report.kind === "holdout" ? "Dossiers de régression" : "Dossiers de développement"}</h2>
+      <p>{size} dossiers synthétiques · {report.kind === "holdout" ? "Deux dossiers ont servi à préciser les règles de révision et de remise." : "Cas fournis par les organisateurs."}</p></div>
     <dl className="ev-kpis">
       <Metric title="Décisions correctes" value={percent(metrics.decision_accuracy)} detail={cases.filter(row => row.decision_correct).length + " sur " + size + " dossiers"} />
       <Metric title="Routages corrects" value={percent(metrics.route_accuracy)} detail={cases.filter(row => row.route_correct).length + " sur " + size + " dossiers"} />

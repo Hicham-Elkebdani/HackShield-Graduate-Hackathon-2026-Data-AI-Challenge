@@ -7,4 +7,5 @@ python-dotenv==1.2.4
 python-multipart==0.0.33
 uvicorn==0.54.0
 pytest==9.2.0
+jsonschema>=4.23,<5
 reportlab==5.1.0

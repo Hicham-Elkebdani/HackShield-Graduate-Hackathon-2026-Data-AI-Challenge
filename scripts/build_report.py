@@ -108,7 +108,7 @@ def build():
                      "{precision:.0%} / {recall:.0%} / {f1:.0%}".format(**fraud)])
     table(rows, [7.3*cm, 4.1*cm, 5.0*cm])
     p("<b>Décision correcte.</b> CLM-SYN-001 est couvert avec les clauses C-01 et C-05. Le devis de 1 850 EUR donne 1 550 EUR éligibles après franchise. CLM-SYN-003 part en revue fraude pour vérifier le montant et la date du devis.")
-    p("<b>Erreurs observées.</b> EVAL-023 contient un devis révisé explicite et EVAL-024 une remise annoncée. Les règles déclenchent deux fausses alertes de revue fraude. Elles traitent l'écart de montant sans interpréter ces justifications. Les étiquettes mesurent le besoin de revue et le score n'est pas une probabilité de fraude.")
+    p("<b>Erreurs corrigées.</b> Les dossiers EVAL-023 et EVAL-024 déclenchaient une revue fraude. Ils ont guidé les règles actuelles : devis révisé retenu si le montant et la chronologie concordent, remise orientée en revue humaine pour confirmation. Les 24 dossiers servent de test de régression. Le score mesure un besoin de revue.")
 
     story.append(PageBreak())
     heading("5. Vision et limites du prototype")

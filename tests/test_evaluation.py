@@ -27,6 +27,7 @@ def test_holdout_is_disjoint_and_reports_both_fraud_measures(tmp_path):
     for key in ("fraud_at_0_60", "fraud_review_route"):
         assert sum(report["metrics"][key][label] for label in ("tp", "fp", "fn", "tn")) == len(cases)
     assert (tmp_path / "evaluation-holdout.json").is_file()
+    assert all(row["decision_correct"] and row["route_correct"] for row in cases)
 
 
 def test_dashboard_serves_each_published_report():

@@ -9,6 +9,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .arbiter import validate_citations
+from .checks import FRAUD_REVIEW_THRESHOLD
 from .evaluation import evaluate_holdout, write_report
 from .pipeline import ROOT, process_claim, synthetic_cases
 
@@ -61,7 +62,7 @@ def evaluate(output_dir: Path) -> dict:
 
     correct_decisions = sum(row["decision_correct"] for row in cases)
     correct_routes = sum(row["route_correct"] for row in cases)
-    predicted_high = {row["claim_id"] for row in cases if row["fraud_score"] >= 0.6}
+    predicted_high = {row["claim_id"] for row in cases if row["fraud_score"] >= FRAUD_REVIEW_THRESHOLD}
     labeled_high = {item["claim_id"] for item in expected.values() if item["fraud_risk"] == "high"}
     tp = len(predicted_high & labeled_high)
     fp = len(predicted_high - labeled_high)

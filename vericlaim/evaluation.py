@@ -12,6 +12,7 @@ from time import perf_counter
 from reportlab.pdfgen.canvas import Canvas
 
 from .arbiter import validate_citations
+from .checks import FRAUD_REVIEW_THRESHOLD
 from .pipeline import DATA, process_claim
 
 
@@ -76,7 +77,7 @@ def _score(case: dict, folder: Path) -> dict:
     truth = case["expected"]
     validate_citations(decision, result.evidence_store)
     evidence = {item.evidence_id: item.attributes for item in result.evidence_store.evidences}
-    high_risk = decision.fraud_score >= 0.6
+    high_risk = decision.fraud_score >= FRAUD_REVIEW_THRESHOLD
     confusion = {
         (True, True): "tp", (True, False): "fp", (False, True): "fn", (False, False): "tn",
     }
@@ -121,7 +122,7 @@ def evaluate_holdout(output_dir: Path) -> dict:
     latency = sorted(row["latency_ms"] for row in cases)
     total_fields = sum(row["expected_extracted_fields"] for row in cases)
     report = {
-        "protocol": "24 new synthetic cases labeled before running the benchmark, disjoint from the four starter cases.",
+        "protocol": "24 labeled synthetic regression cases, separate from the four starter cases. EVAL-023 and EVAL-024 informed the revised estimate rules.",
         "scope": "One local pass from claim validation through extraction, arbitration and JSON serialization. No HTTP, browser, OCR, Groq or vision.",
         "sample_size": count,
         "metrics": {

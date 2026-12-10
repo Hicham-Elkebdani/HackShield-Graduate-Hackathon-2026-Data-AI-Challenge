@@ -13,6 +13,6 @@
 | 2:00–3:25 | Analyser **CLM-SYN-003** | Les montants et les dates se contredisent. Ouvrir C-04 et les preuves comparées. La décision oriente le dossier en revue fraude. |
 | 3:25–4:15 | Analyser **CLM-SYN-002** | Demander un devis lisible. Dans la file de revue, choisir **En attente de pièces** et consigner le motif « Montant du devis à confirmer ». |
 | 4:15–5:30 | Analyser un formulaire de collision avec le devis et les deux photos | Déclarer un montant de 1 850 EUR et une date d'incident du 18/11/2026. Montrer la boîte sur la portière et l'absence de boîte sur la rayure fine. Les photos sont synthétiques. |
-| 5:30–7:00 | Ouvrir les résultats des deux évaluations | Expliquer le jeu de 24 cas, l'écart entre score et routage et les deux fausses alertes sur des devis dont l'écart était expliqué. Mentionner les limites des PDF scannés et du modèle visuel. |
+| 5:30–7:00 | Ouvrir les résultats des deux évaluations | Montrer les 24 cas de régression. Expliquer comment les deux anciennes fausses alertes ont guidé la prise en charge des devis révisés et des remises. Mentionner les limites de l’OCR et du modèle visuel. |
 
 La synthèse Groq, si elle est configurée, utilise les clauses déjà citées par la décision. En cas d'indisponibilité, continuer la démonstration avec les preuves et extraits affichés.

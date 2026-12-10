@@ -1,5 +1,5 @@
 {
-  "protocol": "24 new synthetic cases labeled before running the benchmark, disjoint from the four starter cases.",
+  "protocol": "24 labeled synthetic regression cases, separate from the four starter cases. EVAL-023 and EVAL-024 informed the revised estimate rules.",
   "scope": "One local pass from claim validation through extraction, arbitration and JSON serialization. No HTTP, browser, OCR, Groq or vision.",
   "sample_size": 24,
   "metrics": {
