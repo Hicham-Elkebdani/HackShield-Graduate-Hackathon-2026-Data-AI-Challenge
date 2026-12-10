@@ -106,6 +106,8 @@ Les [résultats vision](results/vision.json) présentent les métriques VehiDE a
 
 ### Supabase et rapport PDF
 
+Le [rapport public pour le jury](docs/VeriClaim_Rapport_Public_Team89.pdf) présente le protocole, la comparaison des modèles et les résultats de chacun des 24 dossiers. La version nominative se génère localement à partir de `report/team.json` pour la remise au jury.
+
 Pour activer la sauvegarde sur un nouveau projet, appliquez les migrations avec `./scripts/apply-supabase.ps1 -ProjectRef VOTRE_PROJECT_REF`. Dans le `.env` du serveur, renseignez `SUPABASE_URL` (URL HTTPS du projet) et `SUPABASE_SERVICE_ROLE_KEY` (clé secrète serveur ou clé service_role), puis redémarrez FastAPI. Laissez les deux variables vides pour le mode local. Conservez les clés hors de Git et de l’interface.
 
 À chaque analyse soumise par POST (dossier JSON ou dépôt de pièces), la fonction SQL `save_claim_analysis` sauvegarde ensemble le dossier et sa police dans `claims`, les preuves dans `evidence_stores` et le résultat dans `decisions`. Un même `claim_id` met à jour ces trois lignes. En cas d’échec d’enregistrement, l’API renvoie HTTP 503. Les fichiers binaires restent temporaires. La consultation des cas de démonstration par GET fonctionne en lecture seule. La file de revue du navigateur et l’exemple précalculé de l’accueil sont locaux.
