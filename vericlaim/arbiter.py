@@ -53,6 +53,9 @@ def arbitrate(store: EvidenceStore) -> Decision:
         if photo_review := values.get("ev-photo-review"):
             d.explanation += " Les photos jointes sont à vérifier."
             d.citations.extend(["ev-photo-review", *photo_review["evidence_ids"]])
+        if zone_review := values.get("ev-repair-zone-review"):
+            d.explanation += " La zone de réparation diffère de la zone décrite dans le récit."
+            d.citations = list(dict.fromkeys([*d.citations, "ev-repair-zone-review", *zone_review["evidence_ids"]]))
     elif store.fraud.score >= FRAUD_REVIEW_THRESHOLD:
         signals = [FraudSignal.model_validate(x) for x in values.get("ev-risk-summary", {}).get("signals", [])]
         contract_clauses = ["C-01", "C-04"] if incident_type == "collision" else ["C-04"]

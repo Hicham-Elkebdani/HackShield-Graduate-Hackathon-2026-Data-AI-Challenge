@@ -149,6 +149,34 @@ def test_missing_narrative_requires_review():
     assert {"C-03", "ev-form-description"} <= set(result.decision.citations)
 
 
+@pytest.mark.parametrize(("description", "zones", "route"), [
+    ("Choc à l’avant, pare-chocs avant déformé.", ["Hayon et feu arrière"], "human_review"),
+    ("Le capot a été enfoncé.", ["Aile avant"], "automatic"),
+    ("Choc à l’avant puis impact à l’arrière.", ["Hayon"], "automatic"),
+    ("Le hayon était déjà abîmé. Choc à l’avant.", ["Capot"], "automatic"),
+    ("Il n’y a pas de dommage à l’avant.", ["Hayon"], "automatic"),
+    ("Choc avant de quitter le parking.", ["Hayon"], "automatic"),
+    ("Choc à l’avant.", ["Hayon", "Pare-chocs avant"], "automatic"),
+])
+def test_narrative_estimate_zone_reconciliation(description, zones, route, tmp_path, monkeypatch):
+    import vericlaim.pipeline as pipeline
+
+    claim, policy = synthetic_cases()[0]
+    claim["incident"]["description"] = description
+    claim["attachments"] = ["devis.txt"]
+    folder = tmp_path / "synthetic-dataset"
+    folder.mkdir()
+    content = "Montant total TTC : 1850 EUR\n" + "\n".join(f"Zone : {zone}" for zone in zones)
+    (folder / "devis.txt").write_text(content, encoding="utf-8")
+    monkeypatch.setattr(pipeline, "DATA", tmp_path)
+
+    result = pipeline.process_claim(claim, policy)
+    assert result.decision.route == route
+    assert not result.decision.fraud_signals
+    if route == "human_review":
+        assert {"ev-form-description", "ev-doc-zone-1", "C-03"} <= set(result.decision.citations)
+
+
 def test_out_of_policy_date_is_declined():
     claim, policy = synthetic_cases()[0]
     policy = dict(policy, effective_to="2026-11-16")

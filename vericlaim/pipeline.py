@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .arbiter import arbitrate
-from .checks import BASE_RISK, audit_consistency, check_photos, detect_fraud_signals, reconcile_estimates
+from .checks import BASE_RISK, audit_consistency, check_photos, check_repair_zone, detect_fraud_signals, reconcile_estimates
 from .contract import select_contract_evidence
 from .declaration import DeclarationPreview
 from .document_values import parse_document_date, parse_euro_amount
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 AMOUNT = re.compile(r"\b(?:Montant\s+)?total\s+TTC\b[^\S\n]*:?[^\S\n]*([^\r\n]*)", re.IGNORECASE)
 DATE = re.compile(r"\bDate\s+du\s+devis\b[^\S\n]*:?[^\S\n]*([^\r\n]*)", re.IGNORECASE)
-ZONE = re.compile(r"Zone\s*:\s*(.+)", re.IGNORECASE)
+ZONE = re.compile(r"^[^\S\r\n]*Zone[^\S\r\n]*:[^\S\r\n]*([^\r\n]+)", re.IGNORECASE | re.MULTILINE)
 # Shared by all requests in this process. Workers only return per-attachment data.
 _attachment_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="vericlaim-piece")
 
@@ -63,7 +63,7 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
     amount_count = 0
     date_count = 0
     seen_dates: set[str] = set()
-    zone_found = False
+    zone_count = 0
     for page_number, document_page in enumerate(pages, start=1):
         page = document_page.text
         origin = {"extraction_method": document_page.method} if is_pdf else {}
@@ -89,11 +89,14 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
             suffix = f"-{date_count}" if date_count > 1 else ""
             result.append(evidence(f"ev-doc-date-{number}{suffix}", "pdf", f"{source}{fragment}date={date_count}",
                                    f"Devis daté du {date_value}.", estimate_date=date_value, **origin))
-        if not zone_found and (match := ZONE.search(page)):
+        for match in ZONE.finditer(page):
             zone = match[1].strip()
-            result.append(evidence(f"ev-doc-zone-{number}", "pdf", f"{source}{fragment}zone",
+            if not zone:
+                continue
+            zone_count += 1
+            suffix = f"-{zone_count}" if zone_count > 1 else ""
+            result.append(evidence(f"ev-doc-zone-{number}{suffix}", "pdf", f"{source}{fragment}zone{suffix}",
                                    f"Réparations : {zone}.", zone=zone, **origin))
-            zone_found = True
     if len(seen_dates) > 1:
         errors.append(f"extraction_failed: conflicting estimate dates in {path.name}")
     if not result and not errors:
@@ -193,6 +196,8 @@ def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool
         evidences.append(reconciliation)
     if photo_review := check_photos(evidences):
         evidences.append(photo_review)
+    if zone_review := check_repair_zone(evidences):
+        evidences.append(zone_review)
     signals = detect_fraud_signals(evidences)
     score = round(min(1.0, BASE_RISK + sum(s.weight for s in signals)), 2)
     consistency = audit_consistency(evidences, signals, errors)

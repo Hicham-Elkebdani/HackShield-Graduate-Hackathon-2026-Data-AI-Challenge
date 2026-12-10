@@ -80,6 +80,8 @@ Le [jeu d'évaluation séparé](data/evaluation/cases.json) comprend 24 dossiers
 
 Une contradiction matérielle atteint le seuil de revue fraude de 0,60. Un devis de remplacement peut être retenu si le récit désigne son montant et si les dates confirment la chronologie. Une remise qui explique l’écart déclenche une revue humaine pour confirmer le montant final. Les cas EVAL-023 et EVAL-024 ont guidé cette évolution. Le benchmark de 24 dossiers sert désormais aussi de test de régression.
 
+Quand le récit et le devis désignent explicitement des extrémités opposées du véhicule, le dossier passe en revue humaine avec les deux preuves citées. Ce contrôle couvre les zones avant et arrière des textes.
+
 ### Activer la synthèse contractuelle avec Groq
 
 La recherche BM25 classe les clauses du contrat Markdown à partir du type de sinistre, du récit et des contrôles de cohérence. L'EvidenceStore conserve le texte, la référence et le score de recherche. Après l'arbitrage, Groq peut résumer les clauses effectivement citées. L'API vérifie la réponse JSON, les identifiants et les extraits avant d'afficher la synthèse.

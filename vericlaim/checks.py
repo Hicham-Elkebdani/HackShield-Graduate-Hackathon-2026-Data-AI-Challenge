@@ -1,6 +1,7 @@
 """Cross-check the evidence before the coordinator requests a decision."""
 
 import re
+import unicodedata
 
 from .document_values import parse_euro_amount
 from .models import Consistency, Evidence, FraudSignal
@@ -36,6 +37,11 @@ COLLISION_QUALIFIER = re.compile(
     r"no|not|without|might|if|prior|previous)\b",
     re.IGNORECASE,
 )
+VEHICLE_PART = r"(?:pare[- ]chocs|bouclier|aile|portiere|porte|phare|feu|coin|cote|partie|zone)"
+FRONT = re.compile(rf"\b(?:{VEHICLE_PART} avant|a l avant(?! d(?:e|u|es)?\b)|capot|calandre)\b")
+REAR = re.compile(rf"\b(?:(?:{VEHICLE_PART}|a l) arriere|hayon|coffre)\b")
+IMPACT_CONTEXT = re.compile(r"\b(?:choc|impact|collision|heurte|percute|touche|endommage|deforme|enfonce)\w*\b")
+UNVERIFIED_ZONE = re.compile(r"\b(?:aucun\w*|sans|pas|ni|ancien\w*|precedent\w*|preexistant\w*|possible|peut-etre|si)\b")
 
 
 def reconcile_estimates(evidences: list[Evidence]) -> Evidence | None:
@@ -162,11 +168,47 @@ def check_photos(evidences: list[Evidence]) -> Evidence | None:
                     claim=message, confidence=1.0, attributes={"evidence_ids": [item.evidence_id for item in references]})
 
 
+def vehicle_zones(text: str, *, narrative: bool = False) -> set[str]:
+    normalized = unicodedata.normalize("NFKD", text.casefold())
+    normalized = "".join(char for char in normalized if not unicodedata.combining(char))
+    normalized = normalized.replace("’", " ").replace("'", " ")
+    zones = set()
+    for sentence in re.split(r"[.!?;\n]+", normalized):
+        if UNVERIFIED_ZONE.search(sentence) or (narrative and not IMPACT_CONTEXT.search(sentence)):
+            continue
+        if FRONT.search(sentence) or sentence.strip() == "avant":
+            zones.add("avant")
+        if REAR.search(sentence) or sentence.strip() == "arriere":
+            zones.add("arrière")
+    return zones
+
+
+def check_repair_zone(evidences: list[Evidence]) -> Evidence | None:
+    by_id = {item.evidence_id: item for item in evidences}
+    if by_id["ev-form-type"].attributes["incident_type"] != "collision":
+        return None
+    narrative = by_id["ev-form-description"]
+    reported = vehicle_zones(narrative.claim, narrative=True)
+    if len(reported) != 1:
+        return None
+    zone_evidence = [item for item in evidences if item.evidence_id.startswith("ev-doc-zone-")]
+    zones_by_id = {item.evidence_id: vehicle_zones(item.attributes["zone"]) for item in zone_evidence}
+    repairs = set().union(*zones_by_id.values())
+    if len(repairs) != 1 or not reported.isdisjoint(repairs):
+        return None
+    claim = f"Le récit situe le choc à l’{next(iter(reported))}, tandis que le devis mentionne l’{next(iter(repairs))}."
+    return Evidence(evidence_id="ev-repair-zone-review", source_type="form", source_ref=narrative.source_ref,
+                    claim=claim, confidence=1.0, attributes={
+                        "evidence_ids": [narrative.evidence_id, *(key for key, zones in zones_by_id.items() if zones)]})
+
+
 def audit_consistency(evidences: list[Evidence], signals: list[FraudSignal], errors: list[str]) -> Consistency:
     by_id = {item.evidence_id: item for item in evidences}
     issues = list(errors)
     if photo_review := by_id.get("ev-photo-review"):
         issues.append(photo_review.claim)
+    if zone_review := by_id.get("ev-repair-zone-review"):
+        issues.append(zone_review.claim)
     reconciliation = by_id.get("ev-estimate-reconciliation")
     if reconciliation and reconciliation.attributes["kind"] == "discount_pending":
         issues.append(reconciliation.claim)
