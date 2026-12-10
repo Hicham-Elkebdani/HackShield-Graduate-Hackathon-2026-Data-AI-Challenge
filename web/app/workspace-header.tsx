@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./action-icon";
 
 const sections = [
-  ["inspection", "Inspection"], ["cas", "Cas de démo"], ["nouveau", "Nouveau dossier"],
-  ["resultat", "Décision"], ["revue", "File de revue"],
+  ["inspection", "Analyse"], ["resultat", "Justificatifs"], ["cas", "Cas de démo"],
+  ["nouveau", "Nouveau dossier"], ["revue", "File de revue"],
 ] as const;
 
 export function WorkspaceHeader() {

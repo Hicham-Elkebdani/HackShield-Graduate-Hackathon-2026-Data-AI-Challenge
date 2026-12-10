@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { comparableValue, evidenceTitle, verdicts, type ClaimResult, type Evidence } from "./claim-result";
+import { comparableValue, consistencyLabels, evidenceTitle, routes, verdicts, type ClaimResult, type Evidence } from "./claim-result";
 import { PhotoFrame, viewName, type InspectionPhoto } from "./inspection-photo";
 
 import { Icon } from "./action-icon";
@@ -36,7 +36,6 @@ export function Inspection({ result, attachments, demo, onReview }: {
   const [zoneIndex, setZoneIndex] = useState(0);
   const [sheet, setSheet] = useState<Sheet>("compare");
   const dialog = useRef<HTMLDialogElement>(null);
-  const viewer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const images = attachments.flatMap((file, index) => /\.(jpg|jpeg|png)$/i.test(file.name)
       ? [{ index, src: URL.createObjectURL(file), name: file.name }] : []);
@@ -73,8 +72,7 @@ export function Inspection({ result, attachments, demo, onReview }: {
   return <section className="inspection" id="inspection" aria-labelledby="inspection-title">
     <header className="inspection-bar">
       <div className="inspection-case">{decision.claim_id}{demo && <small>Démo</small>}</div>
-      <h1 id="inspection-title" tabIndex={-1}>Inspection des dommages</h1>
-      <span className="inspection-status" data-tone={verdicts[decision.decision].tone}>{verdicts[decision.decision].label}</span>
+      <h1 id="inspection-title" tabIndex={-1}>Résultat de l’analyse</h1>
       <dl className="inspection-metrics">
         <div><dt>Montant déclaré</dt><dd>{money(declared)}</dd></div>
         <div><dt>Devis de réparation</dt><dd>{amounts.length > 1 ? amounts.length + " totaux" : money(amounts[0])}</dd></div>
@@ -82,11 +80,25 @@ export function Inspection({ result, attachments, demo, onReview }: {
       </dl>
     </header>
 
-    <div className="inspection-desk">
+    <div className="inspection-desk" data-photo={Boolean(photo)}>
+      <section className="inspection-card inspection-outcome" aria-labelledby="outcome-title" data-tone={verdicts[decision.decision].tone}>
+        <div className="outcome-heading"><h2 id="outcome-title">{verdicts[decision.decision].label}</h2>
+          <span>{routes[decision.route]}</span></div>
+        <p className="outcome-reason">{decision.explanation}</p>
+        {isReview && decision.fraud_signals.length > 0 &&
+          <p className="outcome-signal">{decision.fraud_signals[0].reason}</p>}
+        <dl className="outcome-facts">
+          <div><dt>Risque de fraude</dt><dd>{Math.round(decision.fraud_score * 100)} <small>/ 100</small></dd></div>
+          <div><dt>Cohérence des pièces</dt><dd>{consistencyLabels[store.consistency.status]}</dd></div>
+          {decision.eligible_amount_eur !== null && <div><dt>Montant éligible</dt><dd>{money(decision.eligible_amount_eur)}</dd></div>}
+        </dl>
+        <a href="#resultat" className="outcome-link">Voir les justificatifs <Icon name="arrow" /></a>
+      </section>
       <div className="inspection-gallery">
-        <div className="inspection-viewer" ref={viewer} tabIndex={-1}>
+        <div className="inspection-viewer">
           {photo ? <PhotoFrame photo={photo} view={view} zone={zoneIndex} fill={demo} /> :
-            <div className="inspection-empty"><Icon name="photo" /><h2>Aucune photo jointe</h2><a href="#resultat">Consulter la décision et les preuves</a></div>}
+            <div className="inspection-documents"><p className="inspection-muted">Aucune photo jointe</p>
+              <EvidenceRows title={quote.length ? "Devis de réparation" : "Déclaration du sinistre"} items={quote.length ? quote : form} /></div>}
         </div>
         {options.length > 0 && <div className="inspection-strip" role="group" aria-label="Vues du véhicule">
           {options.map(({ index, level, label }) => <button type="button" key={index + "-" + level} title={label}
@@ -97,8 +109,8 @@ export function Inspection({ result, attachments, demo, onReview }: {
         </div>}
       </div>
       <aside className="inspection-sidebar" aria-label="Analyse des pièces">
-        <section className="inspection-card"><h2>Détail de la preuve</h2>
-          {photo ? <><div className="inspection-file"><Icon name="photo" /><div><strong>Photo {String(photoIndex + 1).padStart(2, "0")}</strong><p>{photo.name}</p></div></div>
+        {photo && <section className="inspection-card"><h2>Détail de la photo</h2>
+          <div className="inspection-file"><Icon name="photo" /><div><strong>Photo {String(photoIndex + 1).padStart(2, "0")}</strong><p>{photo.name}</p></div></div>
             {photo.zones.length > 1 && <label className="inspection-zones">Zone de dommage
               <select value={zoneIndex} onChange={event => setZoneIndex(Number(event.target.value))}>
                 {photo.zones.map((item, index) => <option key={item.evidence_id} value={index}>Zone {index + 1} · {Math.round(item.confidence * 100)} %</option>)}
@@ -106,20 +118,13 @@ export function Inspection({ result, attachments, demo, onReview }: {
             <div className="inspection-score"><h3>Score de détection</h3>
               {percent !== null ? <div><progress aria-label="Confiance de la zone sélectionnée" max={100} value={percent} /><b>{percent} %</b></div> :
                 <p>{photo.assessment ? photoStatus[photo.assessment.status] : "Analyse visuelle indisponible."}</p>}
-            </div></> : <p className="inspection-muted">Aucune preuve photographique disponible pour ce dossier.</p>}
-        </section>
+            </div>
+        </section>}
         <section className="inspection-card inspection-sources"><h2>Pièces associées</h2>
           {(["form", "quote"] as const).map(item => <button className="inspection-row" key={item} onClick={() => openSheet(item)}>
             <Icon name="file" />{sheetNames[item]}<Icon name="next" /></button>)}
-          <div className="inspection-flow">
-            <div className="inspection-nodes">
-              <button disabled={!photo} onClick={() => { setView(0); viewer.current?.focus(); }}><Icon name="photo" />Photo</button>
-              <button onClick={() => openSheet("quote")}><Icon name="file" />Devis</button>
-            </div>
-            <svg className="inspection-connections" viewBox="0 0 200 42" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0v12q0 5 5 5h38q7 0 7 7v12 M150 0v12q0 5-5 5h-38q-7 0-7 7"/><path d="m96 32 4 5 4-5"/></svg>
-            <a href={isReview ? "#revue" : "#resultat"} onClick={isReview ? onReview : undefined}><Icon name="eye" />{isReview ? "Revue" : "Décision"}</a>
-          </div>
           <button className="inspection-compare" onClick={() => openSheet("compare")}><Icon name="swap" />Comparer les pièces</button>
+          {isReview && <a className="outcome-link" href="#revue" onClick={onReview}><Icon name="eye" />Ouvrir la file de revue</a>}
         </section>
       </aside>
     </div>

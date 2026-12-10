@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { DemoCases, type DemoCase } from "./demo-cases";
 import { ClaimForm } from "./claim-form";
 import { ClaimResultView, type ClaimResult } from "./claim-result";
@@ -23,7 +23,6 @@ export default function Home() {
   const [error, setError] = useState("");
   const [uploadError, setUploadError] = useState("");
   const [listError, setListError] = useState("");
-  const resultHeading = useRef<HTMLHeadingElement>(null);
   const displayed = result ?? demoInspection as ClaimResult;
 
   useEffect(() => {
@@ -55,13 +54,11 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (result) {
-      const target = attachments.some(file => /\.(jpg|jpeg|png)$/i.test(file.name))
-        ? document.getElementById("inspection-title") : resultHeading.current;
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "start" });
-    }
-  }, [result, attachments]);
+    if (!result) return;
+    window.history.replaceState(window.history.state, "", "#inspection");
+    document.getElementById("inspection-title")?.focus({ preventScroll: true });
+    document.getElementById("inspection")?.scrollIntoView({ block: "start" });
+  }, [result]);
 
   function updateReviews(tickets: ReviewTicket[]) {
     setReviews(tickets);
@@ -122,6 +119,14 @@ export default function Home() {
     <Inspection key={displayed.decision.claim_id} result={displayed} demo={!result}
       attachments={attachments} onReview={() => queueReview(displayed)} />
     <div className="workspace">
+    <section id="resultat" className="workspace-section" aria-labelledby="result-title">
+      <div className="section-heading">
+        <h2 id="result-title" tabIndex={-1}>Justificatifs de la décision</h2>
+        <a className="button button-secondary" href="#inspection">Retour à l’inspection ↑</a>
+      </div>
+      {busy && <p role="status" className="panel">Analyse du dossier en cours…</p>}
+      <ClaimResultView key={displayed.decision.claim_id} result={displayed} />
+    </section>
     {listError && <p role="alert" className="notice notice-error">{listError}</p>}
     {error && <p role="alert" className="notice notice-error">{error}</p>}
     <DemoCases cases={cases} loading={loadingCases} loadingCase={loadingCase} busy={busy} onAnalyze={loadCase} />
@@ -131,14 +136,6 @@ export default function Home() {
       <ClaimForm apiUrl={API} busy={busy} submitting={busy && loadingCase === null} requestError={uploadError} onSubmit={submit} />
     </section>
 
-    <section id="resultat" className="workspace-section" aria-labelledby="result-title">
-      <div className="section-heading">
-        <h2 id="result-title" tabIndex={-1} ref={resultHeading}>Résultat</h2>
-        <a className="button button-secondary" href="#inspection">Retour à l’inspection ↑</a>
-      </div>
-      {busy && <p role="status" className="panel">Analyse du dossier en cours…</p>}
-      <ClaimResultView key={displayed.decision.claim_id} result={displayed} onReview={() => queueReview(displayed)} />
-    </section>
     <ClaimReview tickets={reviews} storageError={storageError} onSave={recordReview} />
     <footer className="workspace-footer">VeriClaim · Prototype HackShield E2</footer>
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { reviewTasks } from "./claim-review";
+
 
 export type Evidence = {
   evidence_id: string;
@@ -49,12 +49,12 @@ export const verdicts = {
   not_covered: { label: "Non couvert", tone: "neutral" },
   undetermined: { label: "À examiner", tone: "review" },
 };
-const routes: Record<Route, string> = {
+export const routes: Record<Route, string> = {
   automatic: "Décision automatique",
   human_review: "Revue humaine",
   fraud_review: "Revue fraude",
 };
-const consistencyLabels: Record<Consistency, string> = {
+export const consistencyLabels: Record<Consistency, string> = {
   consistent: "Cohérent",
   ambiguous: "À clarifier",
   inconsistent: "Contradictoire",
@@ -141,7 +141,7 @@ function Comparison({ label, items }: { label: string; items: Evidence[] }) {
   );
 }
 
-export function ClaimResultView({ result, onReview }: { result: ClaimResult; onReview: () => void }) {
+export function ClaimResultView({ result }: { result: ClaimResult }) {
   const { decision, evidence_store: store, contract_analysis: analysis } = result;
   const byId = new Map(store.evidences.map((item) => [item.evidence_id, item]));
   const references = new Map(byId);
@@ -167,7 +167,6 @@ export function ClaimResultView({ result, onReview }: { result: ClaimResult; onR
   const origin = selected?.attributes.declaration_origin;
   const originalValue = selected?.attributes.pdf_extracted_value;
   const orderedEvidence = [...new Set([...cited.map(({ item }) => item), ...store.evidences])];
-  const verdict = verdicts[decision.decision];
   const signals = decision.fraud_signals;
   const issueText = new Set(signals.map((signal) => signal.reason));
   const issues = [...new Set([...store.consistency.issues, ...decision.errors])].filter((issue) => !issueText.has(issue));
@@ -186,29 +185,6 @@ export function ClaimResultView({ result, onReview }: { result: ClaimResult; onR
 
   return (
     <div className="result-stack">
-      <article className="panel decision-card" data-tone={verdict.tone}>
-        <div className="decision-main">
-          <div className="decision-heading">
-            <div>
-              <span className="mono">{decision.claim_id}</span>
-              <h3>{verdict.label}</h3>
-            </div>
-            <span className="decision-route">{routes[decision.route]}</span>
-          </div>
-          <p>{decision.explanation}</p>
-          {decision.route !== "automatic" && <div className="decision-next">
-            <ul className="review-tasks">{reviewTasks(result).map((task) => <li key={task}>{task}</li>)}</ul>
-            <a className="citation-link" href="#revue" onClick={onReview}>Ouvrir la file de revue</a>
-          </div>}
-        </div>
-        <dl className="decision-facts">
-          <div><dt>Cohérence des pièces</dt><dd>{consistencyLabels[store.consistency.status]}</dd></div>
-          <div><dt>Score de risque</dt><dd>{Math.round(decision.fraud_score * 100)}<span> / 100</span></dd></div>
-          {decision.eligible_amount_eur !== null &&
-            <div><dt>Montant éligible</dt><dd>{currency.format(decision.eligible_amount_eur)}</dd></div>}
-        </dl>
-      </article>
-
       {(signals.length > 0 || issues.length > 0) && <article className="panel result-panel">
         <h3>Éléments à vérifier</h3>
         {amounts.length > 1 && <Comparison label="Montants à comparer" items={amounts} />}

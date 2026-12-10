@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-L'interface est disponible sur `http://127.0.0.1:3000`. Elle s'ouvre sur l'inspection de VC-027, un dossier de démonstration précalculé avec une photo synthétique. Les trois miniatures permettent de voir la même pièce à différentes échelles. « Comparer les pièces » rapproche la photo, la déclaration et le devis avec leurs sources.
+L'interface est disponible sur `http://127.0.0.1:3000`. Elle s'ouvre sur le résultat de VC-027, un dossier de démonstration précalculé avec une photo synthétique. La décision, son motif et le risque de fraude apparaissent à côté de la photo annotée, ou au-dessus sur mobile. Les miniatures permettent de changer de vue. « Voir les justificatifs » mène aux preuves et clauses sous l’inspection. Après chaque analyse, cet écran affiche le dossier traité. En l’absence de photo, il présente les éléments extraits du devis ou de la déclaration.
 
 Dans la barre de navigation, choisissez « Cas de démo » pour analyser un dossier fourni ou « Nouveau dossier » pour déposer le vôtre. Vous pouvez saisir la déclaration à l'écran ou importer un PDF pour préremplir les champs. Relisez et complétez le formulaire avant de lancer l'analyse. L'inspection affiche ensuite les pièces et les scores du dossier traité par l'API.
 
