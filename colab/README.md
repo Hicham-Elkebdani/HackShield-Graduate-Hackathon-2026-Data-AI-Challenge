@@ -4,6 +4,12 @@ Ouvrir [`train_vehide_colab.ipynb`](train_vehide_colab.ipynb) dans Google Colab,
 
 Le notebook convertit les annotations VIA en boîtes YOLO pour **une seule classe `damage`**, entraîne un petit détecteur, évalue `best.pt` sur un jeu de test distinct et télécharge `vehicle_damage_model.zip`. Les limites de taille des partitions et le nombre d'époques sont réglables au début du code. La sortie `model_info.json` contient les tailles des partitions et les métriques réellement calculées.
 
+## Variante avec 6 000 images et 60 époques
+
+Ouvrir [le notebook en trois blocs](train_vehide_6000_60.ipynb) dans Colab, activer un GPU et exécuter les cellules de haut en bas. Le premier bloc initialise YOLO11n avec ses poids préentraînés. Les blocs suivants reprennent le même entraînement aux époques 21 et 41. Les 6 000 images servent toutes à l’apprentissage. La validation et le test utilisent chacun 300 images supplémentaires.
+
+Autoriser le montage de Google Drive. Après une déconnexion, relancer la préparation puis les cellules des blocs dans l’ordre. Les points de reprise se trouvent dans `Mon Drive/VeriClaim/vehide_6000_60`. Après l’époque 60, exécuter la cellule d’évaluation pour télécharger `vehicle_damage_model.zip` avec `best.pt`, les métriques de test, la courbe d’apprentissage au format CSV et la liste des images par partition.
+
 ## Installer le modèle dans ce dépôt
 
 Après avoir téléchargé l'archive sur Windows, adapter son chemin puis exécuter depuis la racine du dépôt :
