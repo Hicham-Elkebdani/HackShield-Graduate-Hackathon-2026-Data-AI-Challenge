@@ -1,0 +1,92 @@
+:root {
+  --action: #89e2df;
+  --action-ink: #082927;
+  --action-border: #52616a;
+  --mast-height: 4.25rem;
+}
+.vc-header {
+  position: sticky; inset-block-start: 0; z-index: 5;
+  display: flex; align-items: center; gap: clamp(.9rem, 3vw, 3.5rem);
+  min-height: var(--mast-height); padding: .5rem clamp(.9rem, 2.4vw, 2.75rem);
+  border-bottom: 1px solid #3b474b; background: #182023; box-shadow: 0 3px 16px #070d1028;
+}
+.vc-brand { display: inline-flex; align-items: center; gap: .55rem; font-size: 1.32rem; letter-spacing: -.045em; font-weight: 720; }
+.vc-brand span { display: grid; place-items: center; width: 2rem; height: 2rem; background: var(--action); color: var(--action-ink); border-radius: .55rem; }
+.vc-brand svg { width: 1.4rem; }
+.vc-header nav { display: flex; align-items: center; gap: clamp(.15rem, .6vw, .8rem); }
+.vc-header nav a { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; min-height: 2.75rem; padding-inline: .7rem; border-radius: .5rem; color: #c3d0d2; font-size: .9rem; white-space: nowrap; }
+.vc-header nav a:hover { background: #293538; color: white; }
+.vc-header nav a[aria-current] { background: #253d3f; color: #acedea; box-shadow: inset 0 -2px #7dd3d0; }
+.vc-header nav svg { width: .95rem; }
+.vc-new { margin-left: auto; white-space: nowrap; }
+.vc-skip { position: absolute; left: .8rem; top: -10rem; padding: .6rem; background: var(--paper); }
+.vc-skip:focus { top: .5rem; z-index: 2; }
+#haut [id] { scroll-margin-top: calc(var(--mast-height) + .75rem); }
+.inspection-bar { padding-inline: clamp(1rem, 2.4vw, 2.75rem); background: #191d20; }
+.inspection-case { border-left: 0; padding-left: 0; }
+.inspection-desk { height: clamp(37rem, calc(100svh - var(--mast-height) - clamp(4rem, 7.8vh, 5.5rem)), 72rem); }
+
+.vc-new, .workspace .button, .inspection .inspection-compare {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  min-height: 2.75rem; padding: .65rem 1.05rem; border: 1px solid #a2e7e3; border-radius: .6rem;
+  color: var(--action-ink); background: var(--action); font-weight: 680;
+  box-shadow: inset 0 1px #ffffff3d, 0 2px 4px #0002;
+}
+.vc-new { font-size: .92rem; }
+.inspection .inspection-compare { padding-block: .88rem; }
+.vc-new:hover, .workspace .button:not(.button-secondary):hover:not(:disabled), .inspection .inspection-compare:hover { background: #aff2ed; color: #072725; }
+.workspace .button-secondary, .workspace .case-action, .inspection-nodes button, .ev-main .ev-source button, .ev-main .ev-action {
+  border: 1px solid var(--action-border); color: #e1eeee; background: #293337;
+  border-radius: .55rem; min-height: 2.75rem; padding: .55rem .85rem; font-weight: 600; text-decoration: none;
+}
+.workspace .case-action { width: auto; align-self: flex-start; gap: 1rem; }
+.workspace .case-action:hover:not(:disabled), .workspace .button-secondary:hover, .ev-main .ev-source button:hover, .ev-main .ev-action:hover {
+  background: #354449; border-color: #83b6b6; color: #e9fffe; text-decoration: none;
+}
+.case-card { border-radius: .85rem; gap: .8rem; }
+.inspection-row { min-height: 2.9rem; }
+.inspection-row:hover { background: #2a3437; }
+.inspection-dialog header button, .ev-main .ev-datasets button { min-height: 2.75rem; }
+.inspection-dialog header button { min-width: 2.75rem; display: grid; place-items: center; }
+.inspection-strip button[aria-pressed=true] span { background: #103c40; color: #ceffff; }
+.workspace .declaration-options { gap: .55rem; }
+.declaration-options .checkbox-label { align-items: center; min-height: 2.85rem; cursor: pointer; border: 1px solid var(--action-border); border-radius: .55rem; padding: .6rem .85rem; }
+.declaration-options .checkbox-label input { margin: 0; accent-color: var(--action); }
+.declaration-options .checkbox-label:has(input:checked) { border-color: var(--action); background: #233b3c; color: #cbf8f5; }
+.workspace .groq-choice { padding: .8rem; border: 1px solid var(--line); border-radius: .55rem; margin: .6rem 0; cursor: pointer; }
+.workspace .groq-choice:has(input:checked) { border-color: #6fa8aa; background: #203033; }
+.workspace .attachment-box { border-color: #60787b; background: #1c2629; }
+.workspace .field:hover { border-color: #708288; }
+.form-submit { margin-top: .75rem; }
+.workspace .attachment-list button { min-height: 2.5rem; padding: .3rem .65rem; color: #ffc6c2; text-decoration: none; border-radius: .4rem; }
+.workspace .attachment-list button:hover { background: #472d30; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+.vc-spinner { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; }
+:where(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid #9debe5; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .vc-spinner { animation: vc-spin .85s linear infinite; }
+  @keyframes vc-spin { to { transform: rotate(360deg); } }
+  :where(button, .button, .vc-header a) { transition: background-color .15s, border-color .15s, box-shadow .15s; }
+  :where(.vc-new, .button, .case-action, .inspection-compare):active:not(:disabled) { transform: translateY(1px); }
+}
+@media (max-width: 1030px) {
+  :root { --mast-height: 6.6rem; }
+  .vc-header { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .25rem .5rem; padding: .45rem .8rem .2rem; }
+  .vc-header nav { min-width: 0; grid-column: 1 / -1; grid-row: 2; overflow-x: auto; scrollbar-width: thin; gap: .15rem; }
+  .vc-header nav a { font-size: .81rem; padding-inline: .55rem; }
+  .vc-new { grid-column: 2; grid-row: 1; }
+}
+@media (max-width: 760px) {
+  .inspection-desk { height: auto; }
+  .inspection-bar { display: grid; grid-template-columns: 1fr auto; gap: .45rem; }
+  .inspection-case { margin: 0; text-align: start; display: flex; gap: .4rem; align-items: baseline; }
+  .inspection-bar h1 { grid-row: 2; grid-column: 1 / -1; font-size: 1.35rem; }
+  .inspection-status { grid-row: 1; grid-column: 2; }
+  .inspection-metrics { grid-column: 1 / -1; }
+  .workspace .form-submit { width: 100%; }
+}
+@media (max-height: 500px) { .vc-header { position: relative; } }
+@media (max-width: 380px) {
+  .vc-brand { gap: .35rem; font-size: 1.1rem; }
+  .vc-new { font-size: .8rem; padding-inline: .65rem; }
+}

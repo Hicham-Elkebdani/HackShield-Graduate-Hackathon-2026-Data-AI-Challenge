@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DemoCases, type DemoCase } from "./demo-cases";
 import { ClaimForm } from "./claim-form";
 import { ClaimResultView, type ClaimResult } from "./claim-result";
+import { WorkspaceHeader } from "./workspace-header";
 import { Inspection } from "./inspection";
 import demoInspection from "./inspection-demo.json";
 import { ClaimReview, reviewTasks, savedReviews, saveReviews, type ReviewOutcome, type ReviewTicket } from "./claim-review";
@@ -117,16 +118,10 @@ export default function Home() {
     } finally { setBusy(false); }
   }
 
-  return <main id="haut">
+  return <><WorkspaceHeader /><main id="haut">
     <Inspection key={displayed.decision.claim_id} result={displayed} demo={!result}
       attachments={attachments} onReview={() => queueReview(displayed)} />
     <div className="workspace">
-    <nav className="workspace-nav" aria-label="Espace de gestion">
-      <a href="#inspection">Inspection</a><a href="#cas">Cas de démonstration</a>
-      <a href="#nouveau">Nouveau dossier</a><a href="#resultat">Décision et preuves</a><a href="#revue">File de revue</a>
-      <a href="/evaluation" target="_blank" rel="noopener" aria-label="Évaluation (nouvel onglet)">Évaluation ↗</a>
-    </nav>
-
     {listError && <p role="alert" className="notice notice-error">{listError}</p>}
     {error && <p role="alert" className="notice notice-error">{error}</p>}
     <DemoCases cases={cases} loading={loadingCases} loadingCase={loadingCase} busy={busy} onAnalyze={loadCase} />
@@ -147,5 +142,5 @@ export default function Home() {
     <ClaimReview tickets={reviews} storageError={storageError} onSave={recordReview} />
     <footer className="workspace-footer">VeriClaim · Prototype HackShield E2</footer>
     </div>
-  </main>;
+  </main></>;
 }

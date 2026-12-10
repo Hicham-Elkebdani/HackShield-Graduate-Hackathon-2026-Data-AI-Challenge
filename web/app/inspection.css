@@ -22,17 +22,6 @@
   min-height: clamp(4rem, 7.8vh, 5.5rem);
   border-bottom: 1px solid var(--line); background: #1b1e21;
 }
-.inspection-menu { position: relative; flex: none; }
-.inspection-menu summary {
-  list-style: none; display: flex; align-items: center; gap: .35rem;
-  cursor: pointer; font-size: clamp(1.22rem, 1.8vw, 2rem); letter-spacing: -.045em;
-}
-.inspection-menu summary::-webkit-details-marker { display: none; }
-.inspection-menu summary svg:first-child { color: var(--accent); width: 1.05em; }
-.inspection-menu summary svg:last-child { width: .62em; color: var(--secondary); }
-.inspection-menu nav { position: absolute; top: calc(100% + .8rem); left: 0; z-index: 2; width: 13rem; padding: .4rem; border: 1px solid #4c545b; background: #24282c; border-radius: .6rem; box-shadow: 0 10px 30px #0007; }
-.inspection-menu nav a { display: block; padding: .65rem .7rem; border-radius: .3rem; font-size: .93rem; }
-.inspection-menu nav a:hover, .inspection-menu nav a:focus-visible { background: #333b40; }
 .inspection-case, .inspection-bar h1 { border-left: 1px solid #41474c; padding-left: clamp(.7rem, 1.55vw, 2rem); }
 .inspection-case { font-size: clamp(1rem, 1.45vw, 1.5rem); font-weight: 650; line-height: 1.15; overflow-wrap: anywhere; }
 .inspection-case small { display: block; font-size: .66rem; font-weight: 500; color: var(--secondary); margin-top: .1rem; }
@@ -116,9 +105,6 @@
 .inspection-evidence small { font-family: ui-monospace, monospace; }
 .inspection-issues { margin-top: 1rem; }
 .inspection-issues ul { list-style: disc; padding-left: 1.2rem; color: var(--secondary); }
-.workspace-nav { padding: 1.2rem 0; display: flex; flex-wrap: wrap; gap: .65rem 1.5rem; border-bottom: 1px solid var(--line); }
-.workspace-nav a { color: var(--accent); font-size: .9rem; }
-.workspace-nav a:hover { text-decoration: underline; }
 .workspace .field, .workspace .declaration-import, .workspace .policy-details, .workspace .decision-facts, .workspace .proof-detail, .workspace .comparison dl > div { background: #1b2024; border-color: #48525a; }
 .workspace .proof-list button:hover { background: var(--accent-light); }
 .workspace .case-type { color: var(--accent); }

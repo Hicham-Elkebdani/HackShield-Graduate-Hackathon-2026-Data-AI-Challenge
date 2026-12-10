@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./inspection.css";
+import "./workspace.css";
 
 export const metadata: Metadata = {
   title: "VeriClaim | HackShield E2",

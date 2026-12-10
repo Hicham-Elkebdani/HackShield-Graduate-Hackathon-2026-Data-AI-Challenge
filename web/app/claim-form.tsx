@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "./action-icon";
 import { useRef, useState, type FormEvent } from "react";
 
 const maxFileBytes = 10_000_000;
@@ -282,7 +283,8 @@ export function ClaimForm({
         </label>
 
         {(error || requestError) && <p role="alert" className="notice notice-error">{error || requestError}</p>}
-        <button className="button" type="submit" disabled={mode === "pdf" && !importStatus}>
+        <button className="button form-submit" type="submit" aria-busy={submitting} disabled={mode === "pdf" && !importStatus}>
+          {submitting ? <span className="vc-spinner" aria-hidden="true" /> : <Icon name="arrow" />}
           {submitting ? "Analyse en cours…" : "Traiter le dossier"}
         </button>
       </fieldset>

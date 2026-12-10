@@ -4,22 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { comparableValue, evidenceTitle, verdicts, type ClaimResult, type Evidence } from "./claim-result";
 import { PhotoFrame, viewName, type InspectionPhoto } from "./inspection-photo";
 
-const paths = {
-  check: "m3 12 6 6L21 5",
-  photo: "M3 4h18v16H3z M3 16l5-6 4 4 3-3 6 6",
-  file: "M5 2h9l5 5v15H5z M14 2v6h5",
-  eye: "M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
-  next: "m9 4 8 8-8 8",
-  down: "m5 9 7 7 7-7",
-  swap: "M3 8h17m-5-5 5 5-5 5 M21 16H4m5-5-5 5 5 5",
-  close: "m5 5 14 14 M19 5 5 19",
-};
-function Icon({ name }: { name: keyof typeof paths }) {
-  return <svg className="inspection-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth={name === "check" ? 3.6 : 1.65} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={paths[name]} />
-  </svg>;
-}
+import { Icon } from "./action-icon";
 
 const currency = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const money = (value: unknown) => typeof value === "number" ? currency.format(value) : "—";
@@ -51,7 +36,6 @@ export function Inspection({ result, attachments, demo, onReview }: {
   const [zoneIndex, setZoneIndex] = useState(0);
   const [sheet, setSheet] = useState<Sheet>("compare");
   const dialog = useRef<HTMLDialogElement>(null);
-  const menu = useRef<HTMLDetailsElement>(null);
   const viewer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const images = attachments.flatMap((file, index) => /\.(jpg|jpeg|png)$/i.test(file.name)
@@ -88,14 +72,6 @@ export function Inspection({ result, attachments, demo, onReview }: {
   }
   return <section className="inspection" id="inspection" aria-labelledby="inspection-title">
     <header className="inspection-bar">
-      <details ref={menu} className="inspection-menu">
-        <summary aria-label="VeriClaim, navigation"><Icon name="check" /><b>VeriClaim</b><Icon name="down" /></summary>
-        <nav aria-label="Navigation principale" onClick={() => { if (menu.current) menu.current.open = false; }}>
-          <a href="#nouveau">Nouveau dossier</a><a href="#cas">Cas de démonstration</a>
-          <a href="#resultat">Décision et preuves</a><a href="#revue">File de revue</a>
-          <a href="/evaluation" target="_blank" rel="noopener" aria-label="Évaluation (nouvel onglet)">Évaluation ↗</a>
-        </nav>
-      </details>
       <div className="inspection-case">{decision.claim_id}{demo && <small>Démo</small>}</div>
       <h1 id="inspection-title" tabIndex={-1}>Inspection des dommages</h1>
       <span className="inspection-status" data-tone={verdicts[decision.decision].tone}>{verdicts[decision.decision].label}</span>

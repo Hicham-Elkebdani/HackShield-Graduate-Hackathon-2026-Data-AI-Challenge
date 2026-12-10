@@ -23,7 +23,7 @@ npm run dev
 
 L'interface est disponible sur `http://127.0.0.1:3000`. Elle s'ouvre sur l'inspection de VC-027, un dossier de démonstration précalculé avec une photo synthétique. Les trois miniatures permettent de voir la même pièce à différentes échelles. « Comparer les pièces » rapproche la photo, la déclaration et le devis avec leurs sources.
 
-Ouvrez le menu « VeriClaim » pour choisir l'un des quatre cas fournis ou créer un « Nouveau dossier ». Vous pouvez saisir la déclaration à l'écran ou importer un PDF pour préremplir les champs. Relisez et complétez le formulaire avant de lancer l'analyse. L'inspection affiche ensuite les pièces et les scores du dossier traité par l'API.
+Dans la barre de navigation, choisissez « Cas de démo » pour analyser un dossier fourni ou « Nouveau dossier » pour déposer le vôtre. Vous pouvez saisir la déclaration à l'écran ou importer un PDF pour préremplir les champs. Relisez et complétez le formulaire avant de lancer l'analyse. L'inspection affiche ensuite les pièces et les scores du dossier traité par l'API.
 
 Le PDF de déclaration doit contenir du texte sélectionnable et faire au plus 10 Mo et 20 pages. Placez les champs sous des libellés comme `Date de l’incident : 18/11/2026`, `Type de sinistre : Collision`, `Montant déclaré : 1 850,50 €` et `Description de l’incident : Choc latéral au stationnement.` Pour un scan sans texte, utilisez la saisie manuelle.
 
@@ -41,7 +41,7 @@ Le [scénario de soutenance de 7 minutes](docs/DEMO.md) couvre le dossier normal
 
 ### Tests et résultats
 
-Le [tableau de bord d’évaluation](http://127.0.0.1:3000/evaluation) est accessible depuis le menu VeriClaim. Il s’ouvre dans un nouvel onglet pour conserver le dossier en cours. Sélectionnez le test indépendant, les cas fournis ou la vision. Sur le test indépendant, comparez le seuil de risque de 0,60 au routage réel en revue fraude, puis filtrez les dossiers pour retrouver les faux positifs et les faux négatifs.
+Le [tableau de bord d’évaluation](http://127.0.0.1:3000/evaluation) est accessible depuis la barre de navigation VeriClaim. Il s’ouvre dans un nouvel onglet pour conserver le dossier en cours. Sélectionnez le test indépendant, les cas fournis ou la vision. Sur le test indépendant, comparez le seuil de risque de 0,60 au routage réel en revue fraude, puis filtrez les dossiers pour retrouver les faux positifs et les faux négatifs.
 
 L’API lit les rapports publiés dans `results/` à chaque consultation. Après avoir relancé les commandes d’évaluation ci-dessous, cliquez sur « Actualiser les mesures ». La vue vision utilise les mesures du test VehiDE enregistrées dans `results/vision.json`.
 

@@ -57,14 +57,14 @@ export function DemoCases({ cases, loading, loadingCase, busy, onAnalyze }: Prop
               <h3>{details?.title ?? incidentLabel(item.incident_type)}</h3>
               {details && <p>{details.description}</p>}
               <button
-                className="case-action"
+                className="case-action" aria-busy={loadingCase === item.claim_id}
                 type="button"
                 disabled={busy}
                 aria-label={loadingCase === item.claim_id ? `Analyse en cours pour ${item.claim_id}` : `Analyser le dossier ${item.claim_id}`}
                 onClick={() => onAnalyze(item.claim_id)}
               >
                 {loadingCase === item.claim_id ? "Analyse en cours…" : "Analyser le dossier"}
-                <span aria-hidden="true">→</span>
+                {loadingCase === item.claim_id ? <span className="vc-spinner" aria-hidden="true" /> : <span aria-hidden="true">→</span>}
               </button>
             </article>
           );
