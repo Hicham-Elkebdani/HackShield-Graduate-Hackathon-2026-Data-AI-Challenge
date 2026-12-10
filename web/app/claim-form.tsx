@@ -109,7 +109,7 @@ export function ClaimForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (importing || (mode === "pdf" && !importStatus)) return;
+    if (busy || importing) return;
     setError("");
     const fields = new FormData(event.currentTarget);
     const text = (name: string) => String(fields.get(name) ?? "").trim();
@@ -184,7 +184,10 @@ export function ClaimForm({
               aria-describedby="declaration-hint" onChange={(event) => void importDeclaration(event.currentTarget)} />
           </label>
           <p className="declaration-status" role="status">{importing ? "Lecture de la déclaration…" : importStatus}</p>
-          {importError && <p role="alert" className="notice notice-error">{importError}</p>}
+          {importError && <div role="alert" className="notice notice-error">
+            <p>{importError}</p>
+            <p>Vous pouvez remplir les champs ci-dessous et lancer l’analyse.</p>
+          </div>}
         </div>}
         <div className="form-grid">
           <label className="form-control">
@@ -283,7 +286,7 @@ export function ClaimForm({
         </label>
 
         {(error || requestError) && <p role="alert" className="notice notice-error">{error || requestError}</p>}
-        <button className="button form-submit" type="submit" aria-busy={submitting} disabled={mode === "pdf" && !importStatus}>
+        <button className="button form-submit" type="submit" aria-busy={submitting} disabled={busy || importing}>
           {submitting ? <span className="vc-spinner" aria-hidden="true" /> : <Icon name="arrow" />}
           {submitting ? "Analyse en cours…" : "Traiter le dossier"}
         </button>
