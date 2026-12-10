@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .arbiter import arbitrate
-from .checks import BASE_RISK, audit_consistency, detect_fraud_signals, reconcile_estimates
+from .checks import BASE_RISK, audit_consistency, check_photos, detect_fraud_signals, reconcile_estimates
 from .contract import select_contract_evidence
 from .declaration import DeclarationPreview
 from .document_values import parse_document_date, parse_euro_amount
@@ -109,6 +109,13 @@ def _extract_attachment(path: Path, number: int, photo_index: int | None) -> Att
         items, status, errors = photo_evidence(path, number)
         photo = PhotoAssessment(attachment_index=photo_index, status=status,
                                 evidence_ids=[item.evidence_id for item in items])
+        if status in {"low_quality", "model_unavailable", "no_detection"}:
+            detail = {
+                "low_quality": "Qualité insuffisante pour l’analyse de la photo.",
+                "model_unavailable": "Photo reçue. Le modèle de détection est indisponible.",
+                "no_detection": "Photo analysée. Aucune zone de dommage détectée.",
+            }
+            items = [*items, evidence(f"ev-image-status-{number}", "image", path.name, detail[status], status=status)]
         return AttachmentResult(items, errors, photo)
     except Exception as exc:
         # An individual extractor failure must leave sibling evidence available to the audit.
@@ -184,6 +191,8 @@ def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool
         narrative.attributes["narrative_audit"] = audit_narrative(description, claim.incident.type)
     if reconciliation := reconcile_estimates(evidences):
         evidences.append(reconciliation)
+    if photo_review := check_photos(evidences):
+        evidences.append(photo_review)
     signals = detect_fraud_signals(evidences)
     score = round(min(1.0, BASE_RISK + sum(s.weight for s in signals)), 2)
     consistency = audit_consistency(evidences, signals, errors)

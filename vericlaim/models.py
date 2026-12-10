@@ -97,7 +97,7 @@ class ContractAnalysis(BaseModel):
     citations: list[ContractCitation] = Field(default_factory=list)
 
 
-PhotoStatus = Literal["detected", "no_detection", "model_unavailable", "error"]
+PhotoStatus = Literal["detected", "no_detection", "model_unavailable", "low_quality", "error"]
 
 
 class PhotoAssessment(BaseModel):

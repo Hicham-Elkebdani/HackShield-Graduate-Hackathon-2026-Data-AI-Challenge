@@ -12,6 +12,7 @@ const photoStatus = {
   detected: "Dommage détecté",
   no_detection: "Aucune zone détectée sur cette photo.",
   model_unavailable: "Modèle de détection indisponible.",
+  low_quality: "Qualité insuffisante pour analyser cette photo.",
   error: "Cette photo n’a pas pu être analysée.",
 };
 const sheetNames = { form: "Déclaration", quote: "Devis du garage", compare: "Comparer les pièces" };

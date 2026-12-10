@@ -94,6 +94,8 @@ La synthèse contractuelle apparaît sous `contract_analysis`. Elle envoie les c
 
 ### Modèle de vision optionnel
 
+Les photos jointes sont contrôlées avant YOLO. Une faible résolution, un manque de lumière, de contraste ou de détails peut déclencher une revue. Si aucune photo ne fournit de détection, un dossier de collision avec **5 000 € ou plus** déclarés, ou sans montant de devis, requiert une inspection humaine des photos.
+
 Pour exécuter YOLO sur des photos locales, utilisez `python scripts/setup_local.py --vision` (ou `python3` sur macOS/Linux), puis placez vos poids entraînés dans `models/vehicle_damage/best.pt`.
 
 Le notebook `colab/train_vehide_colab.ipynb` entraîne sur VehiDE un détecteur d'une classe `damage` et télécharge `best.pt` et `model_info.json`. Voir `colab/README.md` pour l'installation sous `models/vehicle_damage/`. Sans poids, le système continue de traiter les formulaires et documents. Les SVG synthétiques contiennent des libellés de dommage et ne servent jamais de test visuel.

@@ -50,6 +50,9 @@ def arbitrate(store: EvidenceStore) -> Decision:
         if reconciliation.get("kind") == "discount_pending":
             d.explanation = "Une remise explique l’écart déclaré. Faites confirmer le montant final du devis (C-03)."
             d.citations = list(dict.fromkeys([*d.citations, "ev-estimate-reconciliation", *reconciliation["evidence_ids"]]))
+        if photo_review := values.get("ev-photo-review"):
+            d.explanation += " Les photos jointes sont à vérifier."
+            d.citations.extend(["ev-photo-review", *photo_review["evidence_ids"]])
     elif store.fraud.score >= FRAUD_REVIEW_THRESHOLD:
         signals = [FraudSignal.model_validate(x) for x in values.get("ev-risk-summary", {}).get("signals", [])]
         contract_clauses = ["C-01", "C-04"] if incident_type == "collision" else ["C-04"]

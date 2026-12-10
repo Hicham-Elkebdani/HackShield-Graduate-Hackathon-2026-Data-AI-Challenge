@@ -9,6 +9,7 @@ from .models import Consistency, Evidence, FraudSignal
 FRAUD_REVIEW_THRESHOLD = 0.60
 BASE_RISK = 0.05
 CONTRADICTION_WEIGHT = 0.55
+PHOTO_REVIEW_AMOUNT_EUR = 5000
 EURO_TOTAL = r"([0-9][0-9\s.,]*?\s*(?:EUR|€))"
 REVISION = re.compile(
     rf"\b(?:le (?:second|deuxième|nouveau) devis|le devis (?:révisé|rectificatif)) de {EURO_TOTAL}\s+(?:le remplace|remplace (?:le premier|l['’]ancien)(?: devis)?|annule et remplace (?:le premier|l['’]ancien)(?: devis)?)\b",
@@ -140,9 +141,32 @@ def detect_fraud_signals(evidences: list[Evidence]) -> list[FraudSignal]:
     return signals
 
 
+def check_photos(evidences: list[Evidence]) -> Evidence | None:
+    by_id = {item.evidence_id: item for item in evidences}
+    if by_id["ev-form-type"].attributes["incident_type"] != "collision":
+        return None
+    statuses = [item for item in evidences if item.evidence_id.startswith("ev-image-status-")]
+    unusable = [item for item in statuses if item.attributes["status"] == "low_quality"]
+    declared = by_id["ev-form-amount"].attributes["amount_eur"]
+    has_estimate = any(key.startswith("ev-doc-amount-") for key in by_id)
+    detected = any(key.startswith("ev-image-damage-") for key in by_id)
+    if unusable:
+        message = "Au moins une photo jointe nécessite un contrôle de qualité."
+        references = unusable
+    elif statuses and not detected and (not has_estimate or declared >= PHOTO_REVIEW_AMOUNT_EUR):
+        message = "Les photos jointes nécessitent une inspection pour compléter les justificatifs du dossier."
+        references = statuses
+    else:
+        return None
+    return Evidence(evidence_id="ev-photo-review", source_type="image", source_ref=references[0].source_ref,
+                    claim=message, confidence=1.0, attributes={"evidence_ids": [item.evidence_id for item in references]})
+
+
 def audit_consistency(evidences: list[Evidence], signals: list[FraudSignal], errors: list[str]) -> Consistency:
     by_id = {item.evidence_id: item for item in evidences}
     issues = list(errors)
+    if photo_review := by_id.get("ev-photo-review"):
+        issues.append(photo_review.claim)
     reconciliation = by_id.get("ev-estimate-reconciliation")
     if reconciliation and reconciliation.attributes["kind"] == "discount_pending":
         issues.append(reconciliation.claim)

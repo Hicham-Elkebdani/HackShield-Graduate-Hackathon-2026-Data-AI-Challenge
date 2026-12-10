@@ -5,11 +5,14 @@ from functools import lru_cache
 from pathlib import Path
 from threading import Lock
 
+from PIL import Image, ImageFilter, ImageOps, ImageStat
+
 from .models import Evidence, PhotoStatus
 
 
 ROOT = Path(__file__).resolve().parents[1]
 _predict_lock = Lock()
+MIN_SIDE = 256
 
 
 @lru_cache(maxsize=1)
@@ -19,15 +22,33 @@ def _model(path: str):
     return YOLO(path)
 
 
-def photo_evidence(path: Path, number: int) -> tuple[list[Evidence], PhotoStatus, list[str]]:
-    model_path = Path(os.environ.get("VEHICLE_DAMAGE_MODEL", str(ROOT / "models" / "vehicle_damage" / "best.pt")))
-    if not model_path.is_file():
-        return [], "model_unavailable", []
-    try:
-        from PIL import Image, ImageOps
+def quality_issue(image: Image.Image) -> str | None:
+    if min(image.size) < MIN_SIDE:
+        return f"résolution insuffisante (côté court inférieur à {MIN_SIDE} pixels)"
+    gray = ImageOps.grayscale(image)
+    gray.thumbnail((512, 512))
+    lighting = ImageStat.Stat(gray)
+    if lighting.mean[0] < 30:
+        return "photo trop sombre"
+    if lighting.stddev[0] < 8:
+        return "contraste insuffisant"
+    edges = gray.filter(ImageFilter.FIND_EDGES).crop((1, 1, gray.width - 1, gray.height - 1))
+    if ImageStat.Stat(edges).stddev[0] < 5:
+        return "photo floue ou peu détaillée"
+    return None
 
+
+def photo_evidence(path: Path, number: int) -> tuple[list[Evidence], PhotoStatus, list[str]]:
+    try:
         with Image.open(path) as photo:
+            if photo.width * photo.height > 40_000_000:
+                return [], "low_quality", [f"low_quality: {path.name} : résolution supérieure à 40 mégapixels."]
             image = ImageOps.exif_transpose(photo).convert("RGB")
+        if issue := quality_issue(image):
+            return [], "low_quality", [f"low_quality: {path.name} : {issue}."]
+        model_path = Path(os.environ.get("VEHICLE_DAMAGE_MODEL", str(ROOT / "models" / "vehicle_damage" / "best.pt")))
+        if not model_path.is_file():
+            return [], "model_unavailable", []
         # The cached Ultralytics predictor mutates its state during inference.
         with _predict_lock:
             result = _model(str(model_path)).predict(source=image, conf=0.25, verbose=False)[0]

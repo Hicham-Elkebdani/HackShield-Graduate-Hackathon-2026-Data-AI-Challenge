@@ -19,7 +19,7 @@ type Consistency = "consistent" | "ambiguous" | "inconsistent";
 
 export type PhotoAssessment = {
   attachment_index: number;
-  status: "detected" | "no_detection" | "model_unavailable" | "error";
+  status: "detected" | "no_detection" | "model_unavailable" | "low_quality" | "error";
   evidence_ids: string[];
 };
 
