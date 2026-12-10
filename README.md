@@ -4,16 +4,27 @@
 
 Ce fork contient une chaîne de décision automobile exécutable. Elle fonctionne sans clé API, Supabase ni modèle de vision sur les quatre dossiers synthétiques fournis. Le coordinateur valide le dossier et classe les pièces par format. Le formulaire JSON, le devis TXT/PDF et le raisonneur contrat alimentent l'EvidenceStore. Les contrôles de fraude et de cohérence y ajoutent leurs conclusions. L'arbitre reçoit uniquement ce store et y vérifie toutes les citations.
 
-### Installation rapide sur Windows
+### Tester le projet en local avec un environnement virtuel Python
 
-Prérequis : Python 3.11+ et, pour l'interface, Node.js 20+ et npm.
+Depuis la racine du dépôt, utilisez Python 3.11 ou supérieur. La première installation nécessite Internet pour télécharger les dépendances et le modèle OCR français. Les quatre dossiers synthétiques s’exécutent localement sans compte ni clé API.
+
+**Windows (PowerShell ou terminal classique)**
 
 ```powershell
-.\scripts\setup.ps1
-.\scripts\run-api.ps1
+python scripts/setup_local.py
+.\.venv\Scripts\python.exe -m uvicorn vericlaim.api:app --host 127.0.0.1 --port 8000
 ```
 
-Ouvrir ensuite `http://127.0.0.1:8000/docs` pour l'API. Dans un deuxième terminal, installer et démarrer l'interface :
+**macOS ou Linux**
+
+```bash
+python3 scripts/setup_local.py
+.venv/bin/python -m uvicorn vericlaim.api:app --host 127.0.0.1 --port 8000
+```
+
+Le script crée ou réutilise `.venv/`, installe les dépendances, vérifie leur compatibilité et lance les tests, puis l’évaluation des quatre cas fournis. Les mesures locales sont enregistrées dans `tmp/evaluation-locale/evaluation.json`. Chaque machine crée son propre environnement. Les commandes utilisent directement son interpréteur et fonctionnent sans activation.
+
+Ouvrez `http://127.0.0.1:8000/docs`, puis essayez `GET /api/cases/CLM-SYN-001` dans Swagger. La décision attendue est `covered` avec **1 550 €** de montant éligible. Pour tester l’interface, ouvrez un deuxième terminal avec Node.js 20.9+ et npm :
 
 ```powershell
 cd web
@@ -80,6 +91,8 @@ Si la politique PowerShell bloque le fichier de lancement, démarrez l'API direc
 La synthèse contractuelle apparaît sous `contract_analysis`. Elle envoie les clauses citées et des faits structurés comme les dates et montants. Le formulaire propose séparément « Auditer le récit avec Groq » (`audit_story=true` dans l’API). Cette option transmet le récit et le type de sinistre au fournisseur. Le serveur vérifie l’extrait cité avant l’arbitrage et conserve le statut de l’audit dans la preuve `ev-form-description`. Un signal validé déclenche au minimum une revue humaine et conserve le score de fraude calculé par les règles. En cas de réponse invalide ou de fournisseur indisponible, les règles locales s’appliquent. Les évaluations en terminal utilisent les contrôles locaux.
 
 ### Modèle de vision optionnel
+
+Pour exécuter YOLO sur des photos locales, utilisez `python scripts/setup_local.py --vision` (ou `python3` sur macOS/Linux), puis placez vos poids entraînés dans `models/vehicle_damage/best.pt`.
 
 Le notebook `colab/train_vehide_colab.ipynb` entraîne sur VehiDE un détecteur d'une classe `damage` et télécharge `best.pt` et `model_info.json`. Voir `colab/README.md` pour l'installation sous `models/vehicle_damage/`. Sans poids, le système continue de traiter les formulaires et documents. Les SVG synthétiques contiennent des libellés de dommage et ne servent jamais de test visuel.
 
