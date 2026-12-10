@@ -40,8 +40,11 @@ def recognize_page(content: bytes, index: int, native: str) -> DocumentPage:
         if dpi < 1:
             raise ValueError("Dimensions de page incompatibles avec la lecture OCR.")
         pixels = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csRGB, alpha=False)
-        if pixels.is_unicolor and min(pixels.pixel(0, 0)) >= 245:
+        # bytes.count scans the raster in C, including entirely blank A4 pages.
+        samples = pixels.samples
+        if samples.count(b"\xff") == len(samples):
             return DocumentPage("", "ocr")
+        del samples
         directory = tessdata_dir()
         if not (directory / "fra.traineddata").is_file():
             raise ValueError("Le modèle OCR français est indisponible sur le serveur.")
