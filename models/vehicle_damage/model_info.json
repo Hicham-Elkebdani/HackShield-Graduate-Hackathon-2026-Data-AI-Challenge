@@ -1,0 +1,35 @@
+{
+  "dataset": "hendrichscullen/vehide-dataset-automatic-vehicle-damage-detection",
+  "dataset_version": 1,
+  "task": "one_class_damage_detection",
+  "model": "yolo11n.pt",
+  "class_names": [
+    "damage"
+  ],
+  "seed": 42,
+  "epochs": 60,
+  "split_counts": {
+    "train": {
+      "images": 6000,
+      "boxes": 15462,
+      "skipped_regions": 1
+    },
+    "val": {
+      "images": 300,
+      "boxes": 808,
+      "skipped_regions": 0
+    },
+    "test": {
+      "images": 300,
+      "boxes": 742,
+      "skipped_regions": 0
+    }
+  },
+  "split_sha256": "e53d45c4af645a82ce224f01038ea016d62a2d1f2f12644cdb98578e5627d697",
+  "test_metrics": {
+    "map50": 0.33368347204231397,
+    "map50_95": 0.18631617286585675,
+    "precision": 0.4472334410805047,
+    "recall": 0.34506089309878213
+  }
+}

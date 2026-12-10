@@ -7,6 +7,17 @@ from PIL import Image, ImageDraw, ImageFilter
 from vericlaim import pipeline, vision
 
 
+def test_published_weights_are_optional_without_ultralytics(monkeypatch):
+    monkeypatch.delenv("VEHICLE_DAMAGE_MODEL", raising=False)
+
+    def unavailable(_):
+        raise ModuleNotFoundError("Optional vision dependency", name="ultralytics")
+
+    monkeypatch.setattr(vision, "_model", unavailable)
+    photo = pipeline.DATA / "vision-demo" / "portiere-enfoncee.jpg"
+    assert vision.photo_evidence(photo, 1) == ([], "model_unavailable", [])
+
+
 @pytest.mark.parametrize(("image_type", "issue"), [
     ("small", "résolution insuffisante"),
     ("dark", "photo trop sombre"),

@@ -112,7 +112,8 @@ def build():
 
     story.append(PageBreak())
     heading("5. Vision et limites du prototype")
-    p("YOLO a été entraîné dans Colab sur VehiDE pour une classe de dommage. Les mesures ci-dessous proviennent du split de test déclaré dans l'export du modèle. Le journal exporté s'arrête à l'époque 30.")
+    p(f"YOLO a été entraîné dans Colab sur VehiDE pour une classe de dommage pendant {vision['exported_history_last_epoch']} époques. "
+      f"Les mesures proviennent des {vision['split_counts']['test']['images']} images de test de cet export.")
     table([
         ["mAP@0,50", "mAP@0,50:0,95", "Précision", "Rappel"],
         [f"{vision_metrics['map50']:.1%}", f"{vision_metrics['map50_95']:.1%}",
@@ -125,11 +126,13 @@ def build():
         images.append(picture)
     story.append(Table([images], colWidths=[8.2*cm] * 2, hAlign="LEFT"))
     table([
-        ["Portière enfoncée", "Rayure fine"],
-        [f"Une zone détectée, confiance {vision['examples']['photos'][0]['confidence']:.0%}.",
-         "Dommage visible non détecté au seuil de 25 %."],
+        [photo["label"] for photo in vision["examples"]["photos"]],
+        [f"Détection avec une confiance de {photo['confidence']:.0%}." if photo.get("confidence") is not None
+         else "Aucune boîte au seuil de confiance de 25 %." for photo in vision["examples"]["photos"]],
     ], [8.2*cm] * 2)
-    story.append(Paragraph("Images générées pour la démo et vérifiées visuellement. Ces deux exemples sont distincts du test VehiDE.", styles["Caption"]))
+    story.append(Paragraph("Photos synthétiques du dossier VC-SYN-029. Au même seuil, le poids précédent détectait "
+                           "le dommage sur le gros plan avec une confiance de 28,5 %. Le nouveau poids manque "
+                           "ce dommage malgré des scores VehiDE plus élevés dans son export.", styles["Caption"]))
     heading("6. Défis, limites et suites")
     p("Le rappel visuel est faible. Les photos apportent une preuve complémentaire et une détection vide ne permet pas d'écarter un dommage. Les déclarations et devis scannés passent par un OCR français local. La netteté du scan et les libellés influencent l'extraction des champs. Le corpus synthétique couvre un nombre restreint de clauses et de formulations.")
     p("La file de revue conserve dans le navigateur les actions à effectuer, le statut et le motif saisi. Une utilisation partagée demanderait des comptes, des droits d'accès et une conservation côté serveur. Les prochaines mesures devront inclure des devis révisés, plusieurs formats de documents et un test sur des données autorisées représentatives.")

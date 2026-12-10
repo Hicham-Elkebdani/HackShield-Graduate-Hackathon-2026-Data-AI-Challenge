@@ -37,9 +37,12 @@ export type Development = BaseReport & {
     fraud_high_risk_f1: number; invalid_citation_rate: number; required_clause_recall: number };
   perturbations: { name: string; passed: boolean; expected_route: string; route: string }[];
 };
+export type PhotoDetection = { status: string; confidence?: number };
 export type Vision = {
   split: string; dataset: string; class_names: string[];
   test_metrics: { map50: number; map50_95: number; precision: number; recall: number };
-  examples: { confidence_threshold: number; photos: { file: string; status: string; confidence?: number }[] };
+  exported_history_last_epoch?: number;
+  examples: { claim_id?: string; confidence_threshold: number;
+    photos: (PhotoDetection & { file: string; label?: string; previous?: PhotoDetection })[] };
 };
 export type Report = { kind: "holdout"; data: Holdout } | { kind: "development"; data: Development } | { kind: "vision"; data: Vision };

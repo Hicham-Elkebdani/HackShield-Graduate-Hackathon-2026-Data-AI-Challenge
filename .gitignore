@@ -16,6 +16,7 @@ data/vehide/image/
 data/vehide/validation/
 data/vehide/*.json
 models/vehicle_damage/*.pt
+!models/vehicle_damage/best.pt
 models/tessdata/
 tmp/
 report/team.json

@@ -13,6 +13,7 @@ from .models import Evidence, PhotoStatus
 ROOT = Path(__file__).resolve().parents[1]
 _predict_lock = Lock()
 MIN_SIDE = 256
+CONFIDENCE_THRESHOLD = 0.25
 
 
 @lru_cache(maxsize=1)
@@ -51,7 +52,13 @@ def photo_evidence(path: Path, number: int) -> tuple[list[Evidence], PhotoStatus
             return [], "model_unavailable", []
         # The cached Ultralytics predictor mutates its state during inference.
         with _predict_lock:
-            result = _model(str(model_path)).predict(source=image, conf=0.25, verbose=False)[0]
+            try:
+                detector = _model(str(model_path))
+            except ModuleNotFoundError as exc:
+                if exc.name == "ultralytics":
+                    return [], "model_unavailable", []
+                raise
+            result = detector.predict(source=image, conf=CONFIDENCE_THRESHOLD, verbose=False)[0]
         width, height = image.size
         found = []
         for index, (box, score) in enumerate(zip(result.boxes.xyxy.tolist(), result.boxes.conf.tolist()), start=1):

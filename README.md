@@ -98,11 +98,11 @@ La synthèse contractuelle apparaît sous `contract_analysis`. Elle envoie les c
 
 Les photos jointes sont contrôlées avant YOLO. Une faible résolution, un manque de lumière, de contraste ou de détails peut déclencher une revue. Si aucune photo ne fournit de détection, un dossier de collision avec **5 000 € ou plus** déclarés, ou sans montant de devis, requiert une inspection humaine des photos.
 
-Pour exécuter YOLO sur des photos locales, utilisez `python scripts/setup_local.py --vision` (ou `python3` sur macOS/Linux), puis placez vos poids entraînés dans `models/vehicle_damage/best.pt`.
+Pour exécuter YOLO sur des photos locales, utilisez `python scripts/setup_local.py --vision` (ou `python3` sur macOS/Linux), puis redémarrez l’API. Le dépôt fournit `models/vehicle_damage/best.pt`, entraîné avec YOLO11n pendant **60 époques** sur **6 000 images** VehiDE.
 
-Le notebook `colab/train_vehide_colab.ipynb` entraîne sur VehiDE un détecteur d'une classe `damage` et télécharge `best.pt` et `model_info.json`. Voir `colab/README.md` pour l'installation sous `models/vehicle_damage/`. Sans poids, le système continue de traiter les formulaires et documents. Les SVG synthétiques contiennent des libellés de dommage et ne servent jamais de test visuel.
+Le [notebook Colab](colab/train_vehide_6000_60.ipynb) entraîne un détecteur de classe `damage` en trois blocs de 20 époques. L’historique, les partitions et l’empreinte du fichier livré sont documentés dans la [fiche du modèle](models/vehicle_damage/README.md). Le flux documentaire reste disponible lorsque le modèle est indisponible.
 
-Pour illustrer la vision, déposez les deux [photos synthétiques](data/vision-demo/) dans « Pièces jointes ». Le résultat affiche les boîtes et leur score sur la photo d'origine. Avec les poids locaux mesurés, la portière enfoncée produit une boîte à 72 % et la rayure fine est manquée. Les [résultats du test VehiDE et des deux exemples](results/vision.json) sont présentés séparément. Une photo sans boîte n'écarte pas un dommage.
+Les [résultats vision](results/vision.json) présentent les métriques VehiDE ainsi que le test du dossier fictif VC-SYN-029. Sur ses deux photos, au seuil de confiance de 25 %, l’ancien poids détecte une zone sur le gros plan (28,5 %) et le poids à 60 époques ne produit aucune boîte. Les deux versions donnent **1 140 € éligibles** avec le devis cohérent et demandent une revue humaine avec le devis contradictoire. Les deux exports VehiDE ne documentent pas un test commun.
 
 ### Supabase et rapport PDF
 

@@ -1,31 +1,106 @@
 {
   "dataset": "hendrichscullen/vehide-dataset-automatic-vehicle-damage-detection",
+  "dataset_version": 1,
   "split": "test",
-  "exported_history_last_epoch": 30,
-  "class_names": ["damage"],
+  "model": "yolo11n.pt",
+  "exported_history_last_epoch": 60,
+  "class_names": [
+    "damage"
+  ],
   "ultralytics_version": "8.4.231",
-  "weights_sha256": "98511cab84b4f299be866808a7bd2cd66c1be8d1d5245a50262332cc707ed292",
+  "weights_sha256": "de83f15d2a8c57269534d19758f5ac2e9efe4986139f593763aa57a177af5e77",
+  "split_counts": {
+    "train": {
+      "images": 6000,
+      "boxes": 15462,
+      "skipped_regions": 1
+    },
+    "val": {
+      "images": 300,
+      "boxes": 808,
+      "skipped_regions": 0
+    },
+    "test": {
+      "images": 300,
+      "boxes": 742,
+      "skipped_regions": 0
+    }
+  },
+  "split_sha256": "e53d45c4af645a82ce224f01038ea016d62a2d1f2f12644cdb98578e5627d697",
   "test_metrics": {
-    "map50": 0.2766820142427681,
-    "map50_95": 0.14078917704878394,
-    "precision": 0.42365095945564485,
-    "recall": 0.2963464140730717
+    "map50": 0.33368347204231397,
+    "map50_95": 0.18631617286585675,
+    "precision": 0.4472334410805047,
+    "recall": 0.34506089309878213
+  },
+  "previous_run": {
+    "exported_history_last_epoch": 30,
+    "weights_sha256": "98511cab84b4f299be866808a7bd2cd66c1be8d1d5245a50262332cc707ed292",
+    "test_metrics": {
+      "map50": 0.2766820142427681,
+      "map50_95": 0.14078917704878394,
+      "precision": 0.42365095945564485,
+      "recall": 0.2963464140730717
+    },
+    "shared_test_split_verified": false
   },
   "examples": {
+    "claim_id": "VC-SYN-029",
     "confidence_threshold": 0.25,
-    "source": "Original synthetic photos generated for the demo, manually inspected",
+    "source": "Two synthetic photographs of the same rear-left bumper damage, generated with ImageGen. Both checkpoints were tested through the same VeriClaim upload flow.",
     "photos": [
       {
-        "file": "data/vision-demo/portiere-enfoncee.jpg",
-        "visible_damage": "Dent and scratches on rear door",
-        "status": "detected",
-        "confidence": 0.7240035533905029,
-        "bbox_xyxy": [153.02, 72.77, 766.20, 599.65]
+        "file": "data/vision-demo/vc-syn-029-vue-ensemble.png",
+        "label": "Vue d’ensemble",
+        "visible_damage": "Enfoncement du pare-chocs arrière gauche",
+        "status": "no_detection",
+        "boxes": [],
+        "previous": {
+          "status": "no_detection",
+          "boxes": []
+        }
       },
       {
-        "file": "data/vision-demo/rayure-legere.jpg",
-        "visible_damage": "Thin scratch on front door",
-        "status": "no_detection"
+        "file": "data/vision-demo/vc-syn-029-gros-plan.png",
+        "label": "Gros plan",
+        "visible_damage": "Enfoncement du pare-chocs arrière gauche",
+        "status": "no_detection",
+        "boxes": [],
+        "previous": {
+          "status": "detected",
+          "boxes": [
+            {
+              "confidence": 0.28484559059143066,
+              "bbox_xyxy": [
+                588.1809692382812,
+                497.6527099609375,
+                929.6309204101562,
+                698.026611328125
+              ]
+            }
+          ],
+          "confidence": 0.28484559059143066,
+          "bbox_xyxy": [
+            588.1809692382812,
+            497.6527099609375,
+            929.6309204101562,
+            698.026611328125
+          ]
+        }
+      }
+    ],
+    "outcomes": [
+      {
+        "case": "consistent",
+        "decision": "covered",
+        "route": "automatic",
+        "eligible_amount_eur": 1140
+      },
+      {
+        "case": "zone_conflict",
+        "decision": "undetermined",
+        "route": "human_review",
+        "eligible_amount_eur": null
       }
     ]
   }
