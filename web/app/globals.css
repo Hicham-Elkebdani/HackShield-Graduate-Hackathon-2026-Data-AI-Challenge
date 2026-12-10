@@ -4,14 +4,26 @@
 
 :root {
   color-scheme: light;
-  --canvas: #f4f7fa;
+  --canvas: #ffffff;
   --paper: #fff;
-  --ink: #142336;
-  --secondary: #495c70;
-  --line: #dbe4ed;
-  --accent: #1356a1;
-  --accent-light: #eaf2fc;
-  --navy: #10243b;
+  --surface: #f3f7fa;
+  --ink: #172b3d;
+  --secondary: #4c6173;
+  --line: #d7e1e8;
+  --control-line: #869eae;
+  --accent: #0c6270;
+  --accent-hover: #084c57;
+  --accent-light: #e8f5f5;
+  --amber: #774609;
+  --amber-light: #fff4df;
+  --amber-line: #e6c38a;
+  --positive: #176349;
+  --positive-light: #e8f6ee;
+  --positive-line: #b5d9c9;
+  --error: #9b323a;
+  --error-light: #fff2f2;
+  --error-line: #efccd0;
+  --shadow-soft: 0 4px 16px #1f416710;
   --round: 12px;
 }
 
@@ -21,10 +33,10 @@ body {
   font-family: "Segoe UI", system-ui, sans-serif;
 }
 
-:focus-visible { outline: 3px solid #286dc5; outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 [id] { scroll-margin-top: 6rem; }
 
-.app-header { background: var(--navy); color: white; }
+.app-header { border-bottom: 1px solid var(--line); background: var(--paper); color: var(--ink); }
 .app-header-inner {
   max-width: 75rem;
   min-height: 4.5rem;
@@ -42,14 +54,14 @@ body {
   place-items: center;
   width: 2rem;
   height: 2rem;
-  background: #286baf;
+  background: var(--accent);
+  color: var(--paper);
   border-radius: 7px;
   font-size: 1.05rem;
 }
 .app-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
-.app-header nav a { padding: .5rem 0; color: #e0ebf7; font-size: .9rem; }
-.app-header nav a:hover { color: white; text-decoration: underline; text-underline-offset: .3em; }
-.app-header a:focus-visible { outline-color: #9ec8ff; }
+.app-header nav a { padding: .5rem 0; color: var(--secondary); font-size: .9rem; }
+.app-header nav a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: .3em; }
 
 .workspace { width: min(100%, 75rem); padding: 0 2rem; margin: 0 auto; }
 .workspace-intro { padding: clamp(2rem, 6vw, 4.25rem) 0 2.5rem; border-bottom: 1px solid var(--line); }
@@ -79,7 +91,7 @@ body {
   box-shadow: 0 2px 8px #14233608;
 }
 .case-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .75rem; }
-.case-type { padding: .24rem .55rem; border-radius: 5px; background: var(--accent-light); color: #174c86; font-size: .75rem; font-weight: 650; }
+.case-type { padding: .24rem .55rem; border-radius: 5px; background: var(--accent-light); color: var(--accent); font-size: .75rem; font-weight: 650; }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: .76rem; color: var(--secondary); overflow-wrap: anywhere; }
 .case-card h3 { margin-top: .2rem; font-size: 1.15rem; font-weight: 675; letter-spacing: -.017em; }
 .case-card p { color: var(--secondary); font-size: .91rem; margin-bottom: .15rem; }
@@ -102,7 +114,7 @@ body {
 .case-action span { font-size: 1.25rem; }
 .panel { border: 1px solid var(--line); border-radius: var(--round); background: var(--paper); padding: clamp(1rem, 3vw, 1.5rem); }
 .label { display: block; font-size: .85rem; font-weight: 650; color: var(--ink); }
-.field { width: 100%; border-radius: 7px; border: 1px solid #b9c8d7; background: white; padding: .65rem .75rem; font-size: .92rem; }
+.field { width: 100%; border-radius: 7px; border: 1px solid var(--control-line); background: var(--paper); padding: .65rem .75rem; font-size: .92rem; }
 .button {
   display: inline-flex;
   align-items: center;
@@ -117,12 +129,12 @@ body {
   font-size: .9rem;
   font-weight: 650;
 }
-.button:hover:not(:disabled) { background: #0d437e; }
+.button:hover:not(:disabled) { background: var(--accent-hover); }
 .button:disabled { opacity: .6; cursor: wait; }
 .button-secondary { border-color: var(--line); background: var(--paper); color: var(--accent); }
 .button-secondary:hover:not(:disabled) { border-color: #8aafd5; background: var(--accent-light); }
 .notice { border-radius: 8px; padding: .8rem 1rem; margin-top: 1rem; }
-.notice-error { color: #86282b; background: #fff3f2; border: 1px solid #f1c8c6; }
+.notice-error { color: var(--error); background: var(--error-light); border: 1px solid var(--error-line); }
 .claim-form > fieldset { min-width: 0; }
 .claim-form > fieldset > legend { margin-bottom: 1.15rem; font-size: 1.05rem; font-weight: 700; }
 .declaration-options { display: flex; flex-wrap: wrap; gap: .55rem 1.3rem; margin: 0 0 1rem; }
