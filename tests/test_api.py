@@ -149,6 +149,18 @@ def test_unknown_fixture():
     assert exc.value.status_code == 404
 
 
+def test_demo_get_does_not_save_but_claim_post_does(monkeypatch):
+    saved = []
+    monkeypatch.setattr("vericlaim.api.save_analysis", lambda claim, policy, result: saved.append(result.decision.claim_id))
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    assert case_result("CLM-SYN-001").decision.decision == "covered"
+    assert saved == []
+
+    claim, policy = synthetic_cases()[0]
+    analyze(AnalyzeRequest(claim=claim, policy=policy))
+    assert saved == ["CLM-SYN-001"]
+
+
 def test_json_claim_endpoint():
     claim, policy = synthetic_cases()[3]
     assert analyze(AnalyzeRequest(claim=claim, policy=policy)).decision.decision == "not_covered"

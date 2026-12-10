@@ -67,7 +67,7 @@ def evaluation_report(dataset: Literal["holdout", "development", "vision"]):
 def case_result(claim_id: str):
     for claim, policy in synthetic_cases():
         if claim["claim_id"] == claim_id:
-            return analyze_and_save(claim, policy, explain_contract=True)
+            return process_claim(claim, policy, explain_contract=True)
     raise HTTPException(status_code=404, detail="Unknown synthetic claim")
 
 
