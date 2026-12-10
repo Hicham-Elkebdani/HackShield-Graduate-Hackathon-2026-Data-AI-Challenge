@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from pypdf import PdfReader
@@ -22,6 +24,15 @@ DATA = ROOT / "data"
 AMOUNT = re.compile(r"\b(?:Montant\s+)?total\s+TTC\b[^\S\n]*:?[^\S\n]*([^\r\n]*)", re.IGNORECASE)
 DATE = re.compile(r"\bDate\s+du\s+devis\b[^\S\n]*:?[^\S\n]*([^\r\n]*)", re.IGNORECASE)
 ZONE = re.compile(r"Zone\s*:\s*(.+)", re.IGNORECASE)
+# Shared by all requests in this process. Workers only return per-attachment data.
+_attachment_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="vericlaim-piece")
+
+
+@dataclass
+class AttachmentResult:
+    evidences: list[Evidence] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    photo: PhotoAssessment | None = None
 
 
 def evidence(eid: str, kind: str, ref: str, statement: str, **attrs) -> Evidence:
@@ -88,6 +99,43 @@ def document_evidence(path: Path, number: int) -> tuple[list[Evidence], list[str
     return result, errors
 
 
+def _extract_attachment(path: Path, number: int, photo_index: int | None) -> AttachmentResult:
+    try:
+        if photo_index is None:
+            items, errors = document_evidence(path, number)
+            return AttachmentResult(items, errors)
+        items, status, errors = photo_evidence(path, number)
+        photo = PhotoAssessment(attachment_index=photo_index, status=status,
+                                evidence_ids=[item.evidence_id for item in items])
+        return AttachmentResult(items, errors, photo)
+    except Exception as exc:
+        # An individual extractor failure must leave sibling evidence available to the audit.
+        error = f"extraction_failed: {path.name} ({type(exc).__name__})"
+        photo = None if photo_index is None else PhotoAssessment(attachment_index=photo_index, status="error", evidence_ids=[])
+        return AttachmentResult(errors=[error], photo=photo)
+
+
+def _extract_attachments(names: list[str]) -> list[AttachmentResult]:
+    pending: list[Future[AttachmentResult] | AttachmentResult] = []
+    document_number = image_number = 0
+    for index, name in enumerate(names):
+        try:
+            path = resolve_attachment(name)
+        except ValueError as exc:
+            pending.append(AttachmentResult(errors=[str(exc)]))
+            continue
+        if not path.is_file():
+            pending.append(AttachmentResult(errors=[f"invalid_input: missing attachment {name}"]))
+        elif path.suffix.lower() in {".txt", ".pdf"}:
+            document_number += 1
+            pending.append(_attachment_pool.submit(_extract_attachment, path, document_number, None))
+        elif path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+            image_number += 1
+            pending.append(_attachment_pool.submit(_extract_attachment, path, image_number, index))
+        # SVG fixtures are illustrations, not visual predictions.
+    return [item.result() if isinstance(item, Future) else item for item in pending]
+
+
 def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool = False,
                   declaration: DeclarationPreview | None = None, form_submission: bool = False) -> ClaimResult:
     claim = ClaimInput.model_validate(claim_data)
@@ -120,30 +168,12 @@ def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool
             else:
                 item.attributes.update(declaration_origin="pdf_corrected", pdf_extracted_value=original)
     errors: list[str] = []
-    document_number = 0
-    image_number = 0
     photos: list[PhotoAssessment] = []
-    for attachment_index, name in enumerate(claim.attachments):
-        try:
-            path = resolve_attachment(name)
-        except ValueError as exc:
-            errors.append(str(exc))
-            continue
-        if not path.is_file():
-            errors.append(f"invalid_input: missing attachment {name}")
-        elif path.suffix.lower() in {".txt", ".pdf"}:
-            document_number += 1
-            extracted, doc_errors = document_evidence(path, document_number)
-            evidences.extend(extracted)
-            errors.extend(doc_errors)
-        elif path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
-            image_number += 1
-            extracted, status, image_errors = photo_evidence(path, image_number)
-            photos.append(PhotoAssessment(attachment_index=attachment_index, status=status,
-                                          evidence_ids=[item.evidence_id for item in extracted]))
-            evidences.extend(extracted)
-            errors.extend(image_errors)
-        # SVG illustrations contain textual labels and are never used as visual predictions.
+    for attachment in _extract_attachments(claim.attachments):
+        evidences.extend(attachment.evidences)
+        errors.extend(attachment.errors)
+        if attachment.photo is not None:
+            photos.append(attachment.photo)
 
     signals = detect_fraud_signals(evidences)
     score = round(min(1.0, 0.05 + sum(s.weight for s in signals)), 2)

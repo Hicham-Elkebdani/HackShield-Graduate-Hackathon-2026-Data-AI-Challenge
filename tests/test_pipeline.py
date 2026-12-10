@@ -1,5 +1,6 @@
 import copy
 from pathlib import Path
+from threading import Event
 
 import pytest
 
@@ -158,6 +159,49 @@ def test_missing_attachment_is_observable_and_not_accepted():
     result = process_claim(claim, policy)
     assert result.decision.needs_human_review
     assert any("missing attachment" in error for error in result.decision.errors)
+
+
+def test_parallel_extractors_merge_in_submission_order_and_isolate_failure(tmp_path, monkeypatch):
+    import vericlaim.pipeline as pipeline
+
+    claim, policy = synthetic_cases()[0]
+    claim["attachments"] = ["estimate.txt", "car.jpg", "missing.pdf", "faulty.pdf", "second.jpg"]
+    folder = tmp_path / "synthetic-dataset"
+    folder.mkdir()
+    for filename in ("estimate.txt", "car.jpg", "faulty.pdf", "second.jpg"):
+        (folder / filename).touch()
+    monkeypatch.setattr(pipeline, "DATA", tmp_path)
+    doc_started, photo_finished = Event(), Event()
+
+    def document(path, number):
+        if number == 2:
+            raise RuntimeError("extractor failed")
+        doc_started.set()
+        if not photo_finished.wait(timeout=5):
+            raise TimeoutError("document and photo did not overlap")
+        return [pipeline.evidence("ev-doc-amount-1", "pdf", path.name, "Devis", amount_eur=1850)], []
+
+    def photo(path, number):
+        if number == 2:
+            raise ValueError("unreadable photo")
+        if not doc_started.wait(timeout=5):
+            raise TimeoutError("document never started")
+        photo_finished.set()
+        return [pipeline.evidence("ev-image-damage-1-1", "image", path.name, "Dommage")], "detected", []
+
+    monkeypatch.setattr(pipeline, "document_evidence", document)
+    monkeypatch.setattr(pipeline, "photo_evidence", photo)
+    result = process_claim(claim, policy)
+    assert [e.evidence_id for e in result.evidence_store.evidences if e.source_type in {"pdf", "image"}] == [
+        "ev-doc-amount-1", "ev-image-damage-1-1",
+    ]
+    assert result.evidence_store.errors == [
+        "invalid_input: missing attachment missing.pdf",
+        "extraction_failed: faulty.pdf (RuntimeError)",
+        "extraction_failed: second.jpg (ValueError)",
+    ]
+    assert [(p.attachment_index, p.status) for p in result.photo_assessments] == [(1, "detected"), (4, "error")]
+    assert result.decision.route != "automatic"
 
 
 def test_invalid_pdf_is_reviewed(tmp_path, monkeypatch):
