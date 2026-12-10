@@ -29,6 +29,7 @@ class AnalyzeRequest(BaseModel):
     claim: dict
     policy: dict
     explain_contract: bool = False
+    audit_story: bool = False
 
 
 def analyze_and_save(claim: dict, policy: dict, **options) -> ClaimResult:
@@ -73,7 +74,7 @@ def case_result(claim_id: str):
 @app.post("/api/claims/analyze", response_model=ClaimResult)
 def analyze(payload: AnalyzeRequest):
     try:
-        return analyze_and_save(payload.claim, payload.policy, explain_contract=payload.explain_contract)
+        return analyze_and_save(payload.claim, payload.policy, explain_contract=payload.explain_contract, audit_story=payload.audit_story)
     except (ValidationError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -98,6 +99,7 @@ async def upload(
     files: Annotated[list[UploadFile] | None, File()] = None,
     explain_contract: Annotated[bool, Form()] = False,
     declaration_file: Annotated[UploadFile | None, File()] = None,
+    audit_story: Annotated[bool, Form()] = False,
 ):
     try:
         claim = json.loads(claim_json)
@@ -127,6 +129,6 @@ async def upload(
         try:
             return await run_in_threadpool(analyze_and_save, claim, policy,
                                            explain_contract=explain_contract, declaration=declaration,
-                                           form_submission=True)
+                                           form_submission=True, audit_story=audit_story)
         except (ValidationError, ValueError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc

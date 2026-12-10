@@ -96,3 +96,46 @@ def test_user_dossier_uses_groq_only_if_requested(monkeypatch):
     assert analyze(AnalyzeRequest(claim=claim, policy=policy)).contract_analysis is None
     monkeypatch.delenv("GROQ_API_KEY")
     assert case_result(claim["claim_id"]).contract_analysis.status == "not_configured"
+
+
+@pytest.mark.parametrize("finding,quote,status", [
+    ("prior_damage", "La portière était déjà enfoncée avant le choc.", "flagged"),
+    ("none", "", "clear"),
+    ("incident_conflict", "Une autre phrase inventée.", "invalid_response"),
+    ("prior_damage", "déjà enfoncée avant le choc.", "invalid_response"),
+])
+def test_narrative_only_routes_with_grounded_quote(monkeypatch, finding, quote, status):
+    claim, policy = synthetic_cases()[0]
+    description = "La portière était déjà enfoncée avant le choc."
+    claim["incident"]["description"] = description
+    baseline = process_claim(claim, policy)
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    def respond(request, timeout):
+        messages = json.loads(request.data)["messages"]
+        assert json.loads(messages[1]["content"]) == {"description": description, "incident_type": "collision"}
+        content = json.dumps({"finding": finding, "quote": quote})
+        return io.BytesIO(json.dumps({"choices": [{"finish_reason": "stop", "message": {"content": content}}]}).encode())
+    monkeypatch.setattr(groq_rag, "urlopen", respond)
+    result = analyze(AnalyzeRequest(claim=claim, policy=policy, audit_story=True))
+    narrative = next(e for e in result.evidence_store.evidences if e.evidence_id == "ev-form-description")
+    assert narrative.attributes["narrative_audit"]["status"] == status
+    assert result.decision.fraud_score == baseline.decision.fraud_score
+    if status == "flagged":
+        assert result.decision.route == "human_review"
+        assert narrative.evidence_id in result.decision.citations
+    else:
+        assert result.decision == baseline.decision
+
+
+def test_narrative_timeout_preserves_local_rules(monkeypatch):
+    def timeout(*args, **kwargs):
+        raise TimeoutError()
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setattr(groq_rag, "urlopen", timeout)
+    claim, policy = synthetic_cases()[2]
+    baseline = process_claim(claim, policy)
+    result = analyze(AnalyzeRequest(claim=claim, policy=policy, audit_story=True))
+    narrative = next(e for e in result.evidence_store.evidences if e.evidence_id == "ev-form-description")
+    assert narrative.attributes["narrative_audit"]["status"] == "unavailable"
+    assert result.decision == baseline.decision

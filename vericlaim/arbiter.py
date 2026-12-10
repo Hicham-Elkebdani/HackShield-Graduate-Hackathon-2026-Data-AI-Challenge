@@ -39,6 +39,8 @@ def arbitrate(store: EvidenceStore) -> Decision:
         d = Decision(claim_id=claim_id, decision="undetermined", route="human_review", fraud_score=store.fraud.score,
                      fraud_signals=[], citations=["ev-form-type", "ev-form-description", "C-03"], confidence=0.5,
                      needs_human_review=True, explanation="Éléments du dossier insuffisants ou illisibles ; revue humaine requise (C-03).")
+        if values.get("ev-form-description", {}).get("narrative_audit", {}).get("status") == "flagged":
+            d.explanation = "Le récit contient un passage à vérifier avant de statuer sur la couverture (C-03)."
     elif store.fraud.score >= 0.6 or store.consistency.status == "inconsistent":
         signals = [FraudSignal.model_validate(x) for x in values.get("ev-risk-summary", {}).get("signals", [])]
         contract_clauses = ["C-01", "C-04"] if incident_type == "collision" else ["C-04"]

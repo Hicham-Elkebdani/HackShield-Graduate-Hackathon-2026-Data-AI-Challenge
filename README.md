@@ -66,7 +66,7 @@ La recherche BM25 classe les clauses du contrat Markdown à partir du type de si
 
 Si la politique PowerShell bloque le fichier de lancement, démarrez l'API directement depuis la racine du dépôt avec `.\.venv\Scripts\python.exe -m uvicorn vericlaim.api:app --host 127.0.0.1 --port 8000 --env-file .env`.
 
-Le résultat apparaît sous `contract_analysis`. Une erreur ou une réponse invalide de Groq laisse la décision déterministe disponible. Les pièces brutes, les noms de fichiers, le récit et les identifiants restent locaux. La requête à Groq contient les clauses citées et des faits structurés comme les dates et montants. Les commandes d'évaluation et de démonstration en terminal fonctionnent en local, indépendamment de la configuration Groq.
+La synthèse contractuelle apparaît sous `contract_analysis`. Elle envoie les clauses citées et des faits structurés comme les dates et montants. Le formulaire propose séparément « Auditer le récit avec Groq » (`audit_story=true` dans l’API). Cette option transmet le récit et le type de sinistre au fournisseur. Le serveur vérifie l’extrait cité avant l’arbitrage et conserve le statut de l’audit dans la preuve `ev-form-description`. Un signal validé déclenche au minimum une revue humaine et conserve le score de fraude calculé par les règles. En cas de réponse invalide ou de fournisseur indisponible, les règles locales s’appliquent. Les évaluations en terminal utilisent les contrôles locaux.
 
 ### Modèle de vision optionnel
 

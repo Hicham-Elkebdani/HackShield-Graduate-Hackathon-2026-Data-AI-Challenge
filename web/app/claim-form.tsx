@@ -152,6 +152,7 @@ export function ClaimForm({
       deductible_eur: deductibleAmount,
     }));
     body.append("explain_contract", String(fields.has("explain-contract")));
+    body.append("audit_story", String(fields.has("audit-story")));
     if (mode === "pdf" && declarationPdf) body.append("declaration_file", declarationPdf);
     for (const file of files) body.append("files", file);
     await onSubmit(body);
@@ -271,6 +272,10 @@ export function ClaimForm({
           </ul>}
         </div>
 
+        <label className="checkbox-label groq-choice">
+          <input type="checkbox" name="audit-story" />
+          <span>Auditer le récit avec Groq <small>Envoie le récit et le type de sinistre à Groq pour repérer un passage à vérifier.</small></span>
+        </label>
         <label className="checkbox-label groq-choice">
           <input type="checkbox" name="explain-contract" />
           <span>Demander une synthèse des clauses avec Groq <small>Les faits structurés utiles et les clauses citées sont envoyés à Groq.</small></span>

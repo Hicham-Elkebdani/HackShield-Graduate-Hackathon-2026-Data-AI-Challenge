@@ -84,6 +84,9 @@ def detect_fraud_signals(evidences: list[Evidence]) -> list[FraudSignal]:
 def audit_consistency(evidences: list[Evidence], signals: list[FraudSignal], errors: list[str]) -> Consistency:
     by_id = {item.evidence_id: item for item in evidences}
     issues = list(errors)
+    audit = by_id["ev-form-description"].attributes.get("narrative_audit", {})
+    if audit.get("status") == "flagged":
+        issues.append(f"Passage du récit à vérifier : « {audit['quote']} »")
     if not by_id["ev-form-description"].attributes["description"]:
         issues.append("Récit de l'incident manquant.")
     if (by_id["ev-form-type"].attributes["incident_type"] == "collision"

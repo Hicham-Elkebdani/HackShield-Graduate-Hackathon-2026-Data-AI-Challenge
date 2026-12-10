@@ -14,7 +14,7 @@ from .checks import audit_consistency, detect_fraud_signals
 from .contract import select_contract_evidence
 from .declaration import DeclarationPreview
 from .document_values import parse_document_date, parse_euro_amount
-from .groq_rag import generate_contract_analysis
+from .groq_rag import audit_narrative, generate_contract_analysis
 from .models import ClaimInput, ClaimResult, Evidence, EvidenceStore, Fraud, PhotoAssessment, Policy
 from .vision import photo_evidence
 
@@ -136,7 +136,7 @@ def _extract_attachments(names: list[str]) -> list[AttachmentResult]:
     return [item.result() if isinstance(item, Future) else item for item in pending]
 
 
-def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool = False,
+def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool = False, audit_story: bool = False,
                   declaration: DeclarationPreview | None = None, form_submission: bool = False) -> ClaimResult:
     claim = ClaimInput.model_validate(claim_data)
     policy = Policy.model_validate(policy_data)
@@ -175,6 +175,9 @@ def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool
         if attachment.photo is not None:
             photos.append(attachment.photo)
 
+    if audit_story:
+        narrative = next(item for item in evidences if item.evidence_id == "ev-form-description")
+        narrative.attributes["narrative_audit"] = audit_narrative(description, claim.incident.type)
     signals = detect_fraud_signals(evidences)
     score = round(min(1.0, 0.05 + sum(s.weight for s in signals)), 2)
     consistency = audit_consistency(evidences, signals, errors)

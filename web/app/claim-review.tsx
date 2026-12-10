@@ -33,6 +33,7 @@ export function reviewTasks({ decision, evidence_store: store }: ClaimResult) {
     tasks.add(signalTasks[signal.code] ?? "Vérifier les preuves citées pour ce signal.");
   }
   for (const issue of store.consistency.issues) {
+    if (issue.startsWith("Passage du récit à vérifier")) tasks.add("Faire préciser par le déclarant le passage du récit signalé dans l’audit.");
     if (issue.startsWith("Récit de l'incident")) tasks.add("Demander le récit de l’incident.");
     if (issue.startsWith("Montant du devis")) tasks.add("Demander un devis lisible indiquant le montant total.");
     if (issue.startsWith("extraction_failed:") || issue.startsWith("low_quality:")) tasks.add("Demander une nouvelle copie de la pièce illisible.");

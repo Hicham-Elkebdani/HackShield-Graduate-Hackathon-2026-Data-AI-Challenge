@@ -145,6 +145,15 @@ export function ClaimResultView({ result, onReview }: { result: ClaimResult; onR
   const { decision, evidence_store: store, contract_analysis: analysis } = result;
   const byId = new Map(store.evidences.map((item) => [item.evidence_id, item]));
   const references = new Map(byId);
+  const audit = byId.get("ev-form-description")?.attributes.narrative_audit as
+    { status: string; quote?: string; finding?: string } | undefined;
+  const auditLabels: Record<string, string> = {
+    clear: "Aucun passage signalé par le modèle.", flagged: "Passage à vérifier par un gestionnaire.",
+    unavailable: "Groq est indisponible. Les contrôles locaux ont été appliqués.",
+    invalid_response: "La réponse du modèle a été écartée lors de la validation.",
+    skipped: "Le récit doit contenir entre 1 et 8 000 caractères pour cet audit.",
+    not_configured: "La clé Groq est absente sur le serveur.",
+  };
   for (const item of store.evidences) {
     const id = clauseId(item);
     if (id) references.set(id, item);
@@ -249,6 +258,11 @@ export function ClaimResultView({ result, onReview }: { result: ClaimResult; onR
         </div>
       </section>
 
+      {audit && <article className="panel result-panel"><h3>Audit du récit par Groq</h3>
+        <p>{auditLabels[audit.status]}</p>{audit.quote && <>
+          <p>{audit.finding === "prior_damage" ? "Dommage potentiellement antérieur" : "Type de sinistre à vérifier"}</p>
+          <blockquote>{audit.quote}</blockquote>{evidenceLink("ev-form-description", "Voir le récit déclaré")}
+        </>}</article>}
       {analysis && <article className="panel result-panel">
         <h3>Synthèse des clauses par Groq</h3>
         {analysis.status === "generated" ? <>
