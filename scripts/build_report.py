@@ -18,7 +18,7 @@ from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, S
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "output/pdf/vericlaim_hackshield_report.pdf"
 REPOSITORY = "https://github.com/Hicham-Elkebdani/HackShield-Graduate-Hackathon-2026-Data-AI-Challenge"
-BRANCH = "BRANCH_team_89"
+BRANCH = "BRANCH_team-89"
 WIDTH = A4[0] - 2 * 51 - 12
 INK = colors.HexColor("#172633")
 MUTED = colors.HexColor("#475863")

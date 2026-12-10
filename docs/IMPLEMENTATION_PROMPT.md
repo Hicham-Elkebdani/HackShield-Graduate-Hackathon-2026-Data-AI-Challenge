@@ -4,7 +4,7 @@ Copier ce prompt dans un agent de développement en lui donnant accès à ce dé
 
 ---
 
-Tu es un ingénieur logiciel et ML senior. Implémente dans ce dépôt un prototype **exécutable et évalué** de traitement de sinistres automobiles pour HackShield E2. Travaille sur la branche courante `BRANCH_team_89` du fork existant. Lis d'abord `README.md`, `BRIEF.md`, `ARCHITECTURE.md`, `EVALUATION.md`, `EVALUATOR_GUIDE.md`, `RESULTS_EXPECTATIONS.md`, `SUBMISSION.md`, `contracts/evidence-store.schema.json` et les fichiers sous `data/synthetic-dataset/` et `data/sample-claim/`. Ne suppose pas que le dépôt contient déjà une application.
+Tu es un ingénieur logiciel et ML senior. Implémente dans ce dépôt un prototype **exécutable et évalué** de traitement de sinistres automobiles pour HackShield E2. Travaille sur la branche courante `BRANCH_team-89` du fork existant. Lis d'abord `README.md`, `BRIEF.md`, `ARCHITECTURE.md`, `EVALUATION.md`, `EVALUATOR_GUIDE.md`, `RESULTS_EXPECTATIONS.md`, `SUBMISSION.md`, `contracts/evidence-store.schema.json` et les fichiers sous `data/synthetic-dataset/` et `data/sample-claim/`. Ne suppose pas que le dépôt contient déjà une application.
 
 ## Objectif et périmètre
 
