@@ -36,7 +36,7 @@
       "route_correct": true,
       "required_clauses_present": true,
       "citations_valid": true,
-      "fraud_score": 0.85
+      "fraud_score": 1.0
     },
     {
       "claim_id": "CLM-SYN-004",
@@ -98,8 +98,8 @@
       "fn": 0,
       "tn": 3
     },
-    "latency_ms_mean": 4.501,
-    "latency_ms_p95": 8.357,
+    "latency_ms_mean": 3.275,
+    "latency_ms_p95": 5.617,
     "api_cost_eur_per_claim": 0.0
   },
   "limitations": [

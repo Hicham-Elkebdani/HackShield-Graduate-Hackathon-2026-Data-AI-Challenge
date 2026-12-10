@@ -1,5 +1,6 @@
 """Make decisions from validated evidence and verify their citations."""
 
+from .checks import FRAUD_REVIEW_THRESHOLD
 from .models import Decision, EvidenceStore, FraudSignal
 
 
@@ -34,14 +35,22 @@ def arbitrate(store: EvidenceStore) -> Decision:
     end = values.get("ev-policy-dates", {}).get("effective_to")
     deductible = values.get("ev-policy-deductible", {}).get("deductible_eur", 0)
     estimate_ev = next((ev for ev in store.evidences if "amount_eur" in ev.attributes and ev.evidence_id.startswith("ev-doc-")), None)
+    reconciliation = values.get("ev-estimate-reconciliation", {})
+    if reconciliation.get("kind") == "revision_confirmed":
+        estimate_ev = next((ev for ev in store.evidences if ev.evidence_id == reconciliation["estimate_id"]), None)
     common = ["ev-form-date", "ev-form-type", "ev-policy-coverage", "ev-policy-dates"]
-    if store.consistency.status == "ambiguous":
+    if store.consistency.status == "ambiguous" or (
+        store.consistency.status == "inconsistent" and store.fraud.score < FRAUD_REVIEW_THRESHOLD
+    ):
         d = Decision(claim_id=claim_id, decision="undetermined", route="human_review", fraud_score=store.fraud.score,
                      fraud_signals=[], citations=["ev-form-type", "ev-form-description", "C-03"], confidence=0.5,
                      needs_human_review=True, explanation="Éléments du dossier insuffisants ou illisibles ; revue humaine requise (C-03).")
         if values.get("ev-form-description", {}).get("narrative_audit", {}).get("status") == "flagged":
             d.explanation = "Le récit contient un passage à vérifier avant de statuer sur la couverture (C-03)."
-    elif store.fraud.score >= 0.6 or store.consistency.status == "inconsistent":
+        if reconciliation.get("kind") == "discount_pending":
+            d.explanation = "Une remise explique l’écart déclaré. Faites confirmer le montant final du devis (C-03)."
+            d.citations = list(dict.fromkeys([*d.citations, "ev-estimate-reconciliation", *reconciliation["evidence_ids"]]))
+    elif store.fraud.score >= FRAUD_REVIEW_THRESHOLD:
         signals = [FraudSignal.model_validate(x) for x in values.get("ev-risk-summary", {}).get("signals", [])]
         contract_clauses = ["C-01", "C-04"] if incident_type == "collision" else ["C-04"]
         cited = common + contract_clauses + [eid for signal in signals for eid in signal.evidence_ids]
@@ -71,6 +80,9 @@ def arbitrate(store: EvidenceStore) -> Decision:
                      citations=common + ["ev-form-description", estimate_ev.evidence_id, "ev-policy-deductible", "C-01", "C-05"],
                      confidence=0.95, needs_human_review=False,
                      explanation=f"Collision couverte (C-01). Devis {estimate_ev.attributes['amount_eur']:.2f} EUR moins franchise {deductible:.2f} EUR (C-05).")
+        if reconciliation.get("kind") == "revision_confirmed":
+            d.explanation += " Le calcul utilise le devis révisé."
+            d.citations = list(dict.fromkeys([*d.citations, "ev-estimate-reconciliation", *reconciliation["evidence_ids"]]))
     d.errors = list(store.errors)
     validate_citations(d, store)
     return d

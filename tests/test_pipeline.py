@@ -68,6 +68,36 @@ def test_amount_and_date_contradictions_are_explained():
     assert all(s.evidence_ids for s in result.decision.fraud_signals)
 
 
+@pytest.mark.parametrize(("narrative", "estimates", "route", "eligible"), [
+    ("Le devis rectificatif de 2 700 EUR remplace l’ancien devis.", [(2700, 20), (1850, 18)], "automatic", 2400),
+    ("Le devis rectificatif de 2 700 EUR remplace l’ancien devis.", [(2700, 18), (1850, 20)], "fraud_review", None),
+    ("Le devis rectificatif de 2 600 EUR remplace l’ancien devis.", [(2700, 20), (1850, 18)], "fraud_review", None),
+    ("Le garage a accordé une remise qui ramène le total de 2 700 EUR à 1 850 EUR.", [(2700, 20)], "human_review", None),
+    ("Une remise qui ramène le total de 2 700 EUR à 1 750 EUR.", [(2700, 20)], "fraud_review", None),
+])
+def test_explained_estimate_differences_require_matching_amounts_and_dates(narrative, estimates, route, eligible, tmp_path, monkeypatch):
+    import vericlaim.pipeline as pipeline
+    from vericlaim.checks import FRAUD_REVIEW_THRESHOLD
+
+    claim, policy = synthetic_cases()[0]
+    claim["incident"]["description"] = "Choc au stationnement. " + narrative
+    documents = tmp_path / "synthetic-dataset"
+    documents.mkdir()
+    claim["attachments"] = []
+    for number, (amount, day) in enumerate(estimates):
+        path = documents / f"devis-{number}.txt"
+        path.write_text(f"Montant total TTC : {amount} EUR\nDate du devis : 2026-11-{day}", encoding="utf-8")
+        claim["attachments"].append(path.name)
+    monkeypatch.setattr(pipeline, "DATA", tmp_path)
+
+    decision = process_claim(claim, policy).decision
+    assert decision.route == route
+    assert decision.eligible_amount_eur == eligible
+    assert (decision.fraud_score >= FRAUD_REVIEW_THRESHOLD) == (route == "fraud_review")
+    if route != "fraud_review":
+        assert "ev-estimate-reconciliation" in decision.citations
+
+
 @pytest.mark.parametrize("totals", [(1850, 9900), (9900, 1850), (1850, 1850)])
 def test_all_estimates_are_checked(totals, tmp_path, monkeypatch):
     import vericlaim.pipeline as pipeline

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .arbiter import arbitrate
-from .checks import audit_consistency, detect_fraud_signals
+from .checks import BASE_RISK, audit_consistency, detect_fraud_signals, reconcile_estimates
 from .contract import select_contract_evidence
 from .declaration import DeclarationPreview
 from .document_values import parse_document_date, parse_euro_amount
@@ -182,11 +182,13 @@ def process_claim(claim_data: dict, policy_data: dict, *, explain_contract: bool
     if audit_story:
         narrative = next(item for item in evidences if item.evidence_id == "ev-form-description")
         narrative.attributes["narrative_audit"] = audit_narrative(description, claim.incident.type)
+    if reconciliation := reconcile_estimates(evidences):
+        evidences.append(reconciliation)
     signals = detect_fraud_signals(evidences)
-    score = round(min(1.0, 0.05 + sum(s.weight for s in signals)), 2)
+    score = round(min(1.0, BASE_RISK + sum(s.weight for s in signals)), 2)
     consistency = audit_consistency(evidences, signals, errors)
     evidences.extend(select_contract_evidence(evidences, signals, consistency))
-    evidences.append(evidence("ev-risk-summary", "form", "derived#fraud-rules-v1", "Signaux calculés à partir des preuves citées.", signals=[s.model_dump() for s in signals]))
+    evidences.append(evidence("ev-risk-summary", "form", "derived#fraud-rules-v2", "Signaux calculés à partir des preuves citées.", signals=[s.model_dump() for s in signals]))
     store = EvidenceStore(
         claim_id=claim.claim_id,
         evidences=evidences,

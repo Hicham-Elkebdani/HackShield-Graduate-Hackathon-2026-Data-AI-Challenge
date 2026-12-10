@@ -78,6 +78,8 @@ L'évaluation écrit `results/evaluation.json` et `results/example-decision.json
 
 Le [jeu d'évaluation séparé](data/evaluation/cases.json) comprend 24 dossiers inédits, avec des décisions, routes et clauses attendues fixées avant la première exécution. Le rapport [evaluation-holdout.json](results/evaluation-holdout.json) détaille les erreurs et distingue le seuil de score à 0,60 du routage réel en revue fraude. Les mesures couvrent le moteur local, de la validation à la sérialisation JSON, avec des devis TXT et PDF. La latence de l'interface, de Groq et de YOLO est hors de ce périmètre. Les cas sont synthétiques et les résultats ne mesurent pas les performances sur de vrais dossiers clients.
 
+Une contradiction matérielle atteint le seuil de revue fraude de 0,60. Un devis de remplacement peut être retenu si le récit désigne son montant et si les dates confirment la chronologie. Une remise qui explique l’écart déclenche une revue humaine pour confirmer le montant final. Les cas EVAL-023 et EVAL-024 ont guidé cette évolution. Le benchmark de 24 dossiers sert désormais aussi de test de régression.
+
 ### Activer la synthèse contractuelle avec Groq
 
 La recherche BM25 classe les clauses du contrat Markdown à partir du type de sinistre, du récit et des contrôles de cohérence. L'EvidenceStore conserve le texte, la référence et le score de recherche. Après l'arbitrage, Groq peut résumer les clauses effectivement citées. L'API vérifie la réponse JSON, les identifiants et les extraits avant d'afficher la synthèse.
