@@ -76,7 +76,9 @@ Pour illustrer la vision, déposez les deux [photos synthétiques](data/vision-d
 
 ### Supabase et rapport PDF
 
-La migration optionnelle est dans `supabase/migrations/202612090001_initial_schema.sql`. Pour un nouveau projet Supabase, utiliser `./scripts/apply-supabase.ps1 -ProjectRef VOTRE_PROJECT_REF`, qui lance `supabase login`, `supabase link`, une prévisualisation puis `supabase db push --remote`. Le prototype local n'a pas besoin de cette base ; la migration prépare les tables et n'active aucun accès public. Ne mettre aucune clé de service dans l'interface ou le dépôt.
+Pour activer la sauvegarde sur un nouveau projet, appliquez les migrations avec `./scripts/apply-supabase.ps1 -ProjectRef VOTRE_PROJECT_REF`. Dans le `.env` du serveur, renseignez `SUPABASE_URL` (URL HTTPS du projet) et `SUPABASE_SERVICE_ROLE_KEY` (clé secrète serveur ou clé service_role), puis redémarrez FastAPI. Laissez les deux variables vides pour le mode local. Conservez les clés hors de Git et de l’interface.
+
+À chaque analyse par l’API (dossier JSON, dépôt de pièces ou cas synthétique demandé), la fonction SQL `save_claim_analysis` sauvegarde ensemble le dossier et sa police dans `claims`, les preuves dans `evidence_stores` et le résultat dans `decisions`. Un même `claim_id` met à jour ces trois lignes. En cas d’échec d’enregistrement, l’API renvoie HTTP 503. Les fichiers binaires restent temporaires. La file de revue du navigateur et l’exemple précalculé de l’accueil sont locaux.
 
 Le rapport est généré à partir des résultats réels :
 

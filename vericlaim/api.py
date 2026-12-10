@@ -15,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from .declaration import DeclarationPdfError, DeclarationPreview, parse_declaration_pdf
 from .models import ClaimResult
 from .pipeline import DATA, ROOT, process_claim, synthetic_cases
+from .persistence import PersistenceError, save_analysis
 
 
 app = FastAPI(title="VeriClaim", version="0.1.0")
@@ -28,6 +29,15 @@ class AnalyzeRequest(BaseModel):
     claim: dict
     policy: dict
     explain_contract: bool = False
+
+
+def analyze_and_save(claim: dict, policy: dict, **options) -> ClaimResult:
+    result = process_claim(claim, policy, **options)
+    try:
+        save_analysis(claim, policy, result)
+    except PersistenceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return result
 
 
 @app.get("/health")
@@ -56,14 +66,14 @@ def evaluation_report(dataset: Literal["holdout", "development", "vision"]):
 def case_result(claim_id: str):
     for claim, policy in synthetic_cases():
         if claim["claim_id"] == claim_id:
-            return process_claim(claim, policy, explain_contract=True)
+            return analyze_and_save(claim, policy, explain_contract=True)
     raise HTTPException(status_code=404, detail="Unknown synthetic claim")
 
 
 @app.post("/api/claims/analyze", response_model=ClaimResult)
 def analyze(payload: AnalyzeRequest):
     try:
-        return process_claim(payload.claim, payload.policy, explain_contract=payload.explain_contract)
+        return analyze_and_save(payload.claim, payload.policy, explain_contract=payload.explain_contract)
     except (ValidationError, ValueError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -115,7 +125,7 @@ async def upload(
             names.append("../raw/" + temp_path.name + "/" + target.name)
         claim["attachments"] = names
         try:
-            return await run_in_threadpool(process_claim, claim, policy,
+            return await run_in_threadpool(analyze_and_save, claim, policy,
                                            explain_contract=explain_contract, declaration=declaration,
                                            form_submission=True)
         except (ValidationError, ValueError) as exc:
